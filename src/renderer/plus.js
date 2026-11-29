@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.25.0': ['Capture card: a Sharpen slider that crisps up soft capture card edges on your graphics card, with no added delay', 'Pixel exact (N) shows every capture pixel on one screen pixel, even with Windows display scaling', 'A 1080p 30 option, which some cards send uncompressed and sharper', 'The capture picture is never rescaled before it reaches the screen'],
   '0.24.0': ['Capture card: play a console through your USB HDMI capture card from the Xbox Remote Play page, in its own window with sound, almost no delay, and full screen', 'Picks the capture card and its sound by itself, with 1080p 60 up to 4K 60', 'Capture card time counts on the Stats page with Remote Play'],
   '0.23.0': ['Xbox Remote Play now counts on the Stats page: total streamed, this week, longest session, the last 14 days, and the games you streamed most'],
   '0.22.1': ['Store pictures show for every game: newer Steam games keep theirs at different addresses, and the Store now uses the ones Steam gives', 'A Store tile on the home screen', 'Steam Deck and other hardware no longer show up in the game rows'],
