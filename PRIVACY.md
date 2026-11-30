@@ -9,6 +9,7 @@ This page lists everything it reads, stores and sends, so you can check for your
 - **Installed games and apps:** launcher folders and settings files (Steam, Epic, GOG, Ubisoft, EA, Battle.net, Xbox and Microsoft Store, Riot, Rockstar, CurseForge and others), the Windows list of installed programs, and Start menu shortcuts.
 - **Running programs:** which game is running and whether it has a visible window, to count hours played. It only checks programs in your library.
 - **Now playing:** the song title, artist, album art and position that Windows itself shows for media apps (Apple Music, Spotify, browsers).
+- **Anime in your browser** (if "Anime you watch in your browser" is on): the title and position Windows shows for what a browser tab plays, and the window titles of open browser windows, only to tell whether one of your watch sites is playing and which show and episode. Page contents, addresses and browsing history are never read. The show's name is looked up on AniList for its proper name and cover. The last 3 episodes and a daily count are saved in library.json.
 - **Your controller:** button presses from Xbox style controllers, read through Windows (XInput), so the guide can open from the controller. Only the controller is read.
 - **SteelSeries Sonar** (only if you use it): Sonar's volume settings, through GG's local control server on this PC (127.0.0.1).
 - **Drive space and game folder sizes,** for the Storage page.

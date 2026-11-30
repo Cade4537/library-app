@@ -61,6 +61,8 @@ contextBridge.exposeInMainWorld('library', {
   storeInfo: call('item:storeInfo'),
   keyshopPrices: call('item:keyshopPrices'),
   remotePlayStats: call('remoteplay:stats'),
+  setAnimeSites: call('anime:sites'),
+  animeRecent: call('anime:recent'),
   captureOpen: call('capture:open'),
   captureClose: call('capture:close'),
   captureState: call('capture:state'),

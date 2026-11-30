@@ -2,6 +2,8 @@ const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, Tray, Menu, globa
 const { DiscordRpc } = require('./src/main/discordRpc');
 const { DiscordVoice } = require('./src/main/discordVoice');
 const { GgDeals } = require('./src/main/ggdeals');
+const { AnimeWatch, BROWSER: BROWSER_APP } = require('./src/main/animewatch');
+let animeSites = [];
 let ggDeals = null;
 const { StreamView } = require('./src/main/streamView');
 const { RemotePlayTracker } = require('./src/main/rptrack');
@@ -91,6 +93,9 @@ const newsCache = new Map();
 let dealsCache = null;
 const rpc = new DiscordRpc();
 const rpcMusic = new DiscordRpc();
+const rpcAnime = new DiscordRpc();
+let animeWatch = null;
+const DISCORD_ANIME_APP_ID = '';
 let discordVoice = null;
 let voiceState = { setup: 'off', connected: false, authed: false, channel: null, users: [] };
 const runningSince = new Map();
@@ -133,7 +138,16 @@ function updatePresence() {
     const image = appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`
       : /^https:\/\//.test(it.coverHint || '') ? it.coverHint : APP_ICON_URL;
     const LABELS = { steam: 'Steam', epic: 'Epic Games', gog: 'GOG', ubisoft: 'Ubisoft Connect', xbox: 'Xbox', rockstar: 'Rockstar', riot: 'Riot', curseforge: 'CurseForge' };
-    rpc.set({ details: it.customName || it.name, state: LABELS[it.source] ? `via ${LABELS[it.source]}` : undefined, start: runningSince.get(it.id), image, imageText: it.customName || it.name, buttons });
+    // 0.26.0: hours played and sessions this week, so the status says more than the name.
+    const mins = minutesPlayed(it);
+    const weekAgo = Date.now() - 7 * 86400000;
+    const week = (store.data.sessions || []).filter((x) => x.id === it.id && x.e > weekAgo).length + 1;
+    const hrs = mins >= 60 ? `${Math.round(mins / 60).toLocaleString()} h played` : '';
+    rpc.set({
+      details: it.customName || it.name,
+      state: [LABELS[it.source] ? `via ${LABELS[it.source]}` : '', hrs].filter(Boolean).join(' · ') || undefined,
+      start: runningSince.get(it.id), image, imageText: `${it.customName || it.name} · session ${week} this week`, buttons,
+    });
     return;
   }
   const c = consolePlay && consolePlay.current;
@@ -151,7 +165,41 @@ function updatePresence() {
   }
   arcadeSince = 0;
   if (uiHint.roll) { rpc.set({ details: uiHint.roll === 'anime' ? 'Rolling for an anime' : 'Rolling for a game', state: 'Surprise me', image: APP_ICON_URL, imageText: 'Crimson Vault', buttons }); return; }
-  rpc.set(s.discordBrowsing ? { details: uiHint.view ? `Browsing ${uiHint.view}` : 'Browsing the library', image: APP_ICON_URL, imageText: 'Crimson Vault', buttons } : null);
+  if (s.discordBrowsing && uiHint.view) { rpc.set({ details: `Browsing ${uiHint.view}`, image: APP_ICON_URL, imageText: 'Crimson Vault', buttons }); return; }
+  // 0.26.0: with nothing going on, show what you have been into lately (it changes every 30 seconds).
+  const card = s.discordRecent !== false ? recentCard() : null;
+  if (card) { rpc.set({ ...card, buttons }); return; }
+  rpc.set(s.discordBrowsing ? { details: 'Browsing the library', image: APP_ICON_URL, imageText: 'Crimson Vault', buttons } : null);
+}
+
+// Lately: the last 3 episodes, your song and artist on repeat, and your last game. One at a time.
+function recentCard() {
+  const cards = [];
+  const rec = animeWatch ? animeWatch.recent() : [];
+  if (rec.length) {
+    const ep = (x) => `${x.series}${x.season > 1 ? ` S${x.season}` : ''}${x.ep ? ` E${x.ep}` : ''}`;
+    cards.push({ details: `Last watched ${ep(rec[0])}`, state: rec.length > 1 ? `Before that: ${rec.slice(1).map(ep).join(', ')}` : `on ${rec[0].site}`, image: rec[0].cover || APP_ICON_URL, imageText: `${animeWatch.today()} episodes today` });
+  }
+  const m = store.data.music;
+  if (m && m.songs) {
+    const mo = (m.months || {})[monthKey()] || { songs: {}, artists: {} };
+    const topSong = Object.entries(mo.songs).sort((a, b) => b[1] - a[1])[0];
+    const topArtist = Object.entries(mo.artists).sort((a, b) => b[1] - a[1])[0];
+    if (topSong) {
+      const song = m.songs[topSong[0]] || {};
+      const ar = topArtist && m.artists[topArtist[0]];
+      cards.push({ details: `On repeat: ${song.t || 'a song'}`, state: `${topSong[1]} plays this month${ar ? ` · Top artist ${ar.a} (${topArtist[1]})` : ''}`, image: song.art || APP_ICON_URL, imageText: song.a ? `${song.t} by ${song.a}` : 'Music' });
+    }
+  }
+  const last = Object.values(store.data.items).filter((x) => x.kind === 'game' && x.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed)[0];
+  if (last) {
+    const appid = last.steamAppId || (steamInfo && steamInfo.appIdFor(last));
+    const weekAgo = Date.now() - 7 * 86400000;
+    const weekMin = Math.round((store.data.sessions || []).filter((x) => x.e > weekAgo).reduce((t, x) => t + (x.e - Math.max(x.s, weekAgo)), 0) / 60000);
+    cards.push({ details: `Last played ${last.customName || last.name}`, state: weekMin >= 60 ? `${Math.round(weekMin / 60)} h of games this week` : 'Between games', image: appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg` : APP_ICON_URL, imageText: last.customName || last.name });
+  }
+  if (!cards.length) return null;
+  return cards[Math.floor(Date.now() / 30000) % cards.length];
 }
 
 // ---------- 0.18.5: listening history, and music on Discord like Spotify ----------
@@ -171,9 +219,13 @@ function trimMusic(m) {
   const months = Object.keys(m.months).sort();
   for (const k of months.slice(0, -13)) delete m.months[k];
 }
+// The music session can be the browser tab with the anime in it (when "any app" is on).
+const isAnimeTab = (st) => !!(animeWatch && animeWatch.current() && st && BROWSER_APP.test(st.app || ''));
 function musicTick() {
+  if (animeWatch && media && animeWatch.tick(media.state)) updateAnimePresence();
+  else if (animeWatch && animeWatch.current()) updateAnimePresence();
   const st = media && media.state;
-  const playing = st && st.active && st.status === 'Playing' && st.title;
+  const playing = st && st.active && st.status === 'Playing' && st.title && !isAnimeTab(st);
   if (playing) {
     const artist = cleanArtist(st.artist);
     const key = `${artist}|${st.title}`.toLowerCase();
@@ -191,6 +243,18 @@ function musicTick() {
       const ak = artist.toLowerCase() || '?';
       const ar = m.artists[ak] || (m.artists[ak] = { a: artist || 'Unknown artist', n: 0, ms: 0 });
       ar.n++; ar.last = Date.now();
+      if (musicNow.art) song.art = musicNow.art;
+      // Songs heard from each album.
+      const album = String(st.album || String(st.artist || '').split(/\s+—\s+/)[1] || '').trim();
+      if (album) {
+        if (!m.albums || typeof m.albums !== 'object') m.albums = {};
+        const alk = `${artist}|${album}`.toLowerCase();
+        const al = m.albums[alk] || (m.albums[alk] = { t: album, a: artist, n: 0, songs: [] });
+        al.n++; al.last = Date.now();
+        if (!al.songs.includes(st.title) && al.songs.length < 60) al.songs.push(st.title);
+        const albums = Object.entries(m.albums);
+        if (albums.length > 600) { albums.sort((x, y) => (y[1].last || 0) - (x[1].last || 0)); for (const [k] of albums.slice(600)) delete m.albums[k]; }
+      }
       const mo = m.months[monthKey()] || (m.months[monthKey()] = { songs: {}, artists: {}, ms: 0 });
       mo.songs[key] = (mo.songs[key] || 0) + 1;
       mo.artists[ak] = (mo.artists[ak] || 0) + 1;
@@ -213,12 +277,41 @@ function configureVoice() {
   const s = store.data.settings;
   discordVoice.configure((s.discordClientId || DISCORD_APP_ID || '').trim(), s.discordClientSecret || '', s.discordVoiceOn !== false);
 }
+function animeOnMusic() {
+  const s = store.data.settings;
+  return !!(animeWatch && animeWatch.current() && s.discordAnime !== false && !(s.discordAnimeClientId || DISCORD_ANIME_APP_ID || '').trim());
+}
+function updateAnimePresence() {
+  const s = store.data.settings;
+  const own = (s.discordAnimeClientId || DISCORD_ANIME_APP_ID || '').trim();
+  const on = s.discordPresence !== false && s.discordAnime !== false;
+  rpcAnime.configure(own, on && !!own);
+  const n = animeWatch && animeWatch.current();
+  const target = own ? rpcAnime : rpcMusic;
+  if (!on || !n) { if (own) rpcAnime.set(null); return; }
+  // A song playing wins the shared music slot.
+  if (!own) {
+    const st = media && media.state;
+    if (st && st.active && st.status === 'Playing' && st.title && !isAnimeTab(st)) return;
+    rpcMusic.configure((s.discordMusicClientId || DISCORD_MUSIC_APP_ID || '').trim(), true);
+  }
+  const start = Date.now() - (n.pos || 0) * 1000;
+  const epTxt = [n.season > 1 ? `Season ${n.season}` : '', n.ep ? `Episode ${n.ep}${n.total ? ` of ${n.total}` : ''}` : ''].filter(Boolean).join(' · ');
+  target.set({
+    type: 3, details: n.name || n.series, state: epTxt || `on ${n.site}`,
+    start, end: n.dur ? start + n.dur * 1000 : undefined,
+    image: n.cover || APP_ICON_URL, imageText: `${animeWatch.today() + (n.counted ? 0 : 1)} ${animeWatch.today() + (n.counted ? 0 : 1) === 1 ? 'episode' : 'episodes'} today · on ${n.site}`,
+    buttons: n.url ? [{ label: 'View on AniList', url: n.url }] : undefined,
+  });
+}
 function updateMusicPresence() {
   const s = store.data.settings;
   const mode = s.discordMusic || 'always';
   rpcMusic.configure((s.discordMusicClientId || DISCORD_MUSIC_APP_ID || '').trim(), s.discordPresence !== false && mode !== 'off');
   const st = media && media.state;
-  const playing = st && st.active && st.status === 'Playing' && st.title;
+  const playing = st && st.active && st.status === 'Playing' && st.title && !isAnimeTab(st);
+  // Without its own Discord app, anime shows through the music one while no song plays.
+  if (!playing && animeOnMusic()) return;
   if (!playing || (mode === 'npx' && !uiHint.npx)) { rpcMusic.set(null); return; }
   const artist = cleanArtist(st.artist);
   const album = String(st.album || String(st.artist || '').split(/\s+—\s+/)[1] || '').trim();
@@ -228,11 +321,32 @@ function updateMusicPresence() {
   if (musicNow.artFor !== musicNow.key) {
     const forKey = musicNow.artFor = musicNow.key;
     musicNow.art = null;
+    musicNow.artistImage = null;
     lyrics.extras({ title: st.title, artist: st.artist, dur: st.dur }).then((x) => {
-      if (x && x.art && musicNow.artFor === forKey) { musicNow.art = x.art; updateMusicPresence(); }
+      if (!x || musicNow.artFor !== forKey) return;
+      if (x.art) musicNow.art = x.art;
+      if (x.artistImage) musicNow.artistImage = x.artistImage;
+      const song = (store.data.music && store.data.music.songs || {})[forKey];
+      if (song && x.art) song.art = x.art;
+      updateMusicPresence();
     }).catch(() => {});
   }
-  rpcMusic.set({ type: 2, details: st.title, state: artist || undefined, start, end: st.dur ? start + st.dur * 1000 : undefined, image: musicNow.art || APP_ICON_URL, imageText: album || st.title });
+  // 0.26.0: how many times you have played this song, this artist and this album, Spotify style.
+  const m = store.data.music || {};
+  const song = (m.songs || {})[`${artist}|${st.title}`.toLowerCase()];
+  const ar = (m.artists || {})[artist.toLowerCase() || '?'];
+  const al = album ? (m.albums || {})[`${artist}|${album}`.toLowerCase()] : null;
+  const nth = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+  const plays = song && song.n ? (musicNow.counted ? song.n : song.n + 1) : 1;
+  rpcMusic.set({
+    type: 2, details: st.title,
+    state: [artist, plays > 1 ? `${nth(plays)} play` : 'first listen'].filter(Boolean).join(' · '),
+    start, end: st.dur ? start + st.dur * 1000 : undefined,
+    image: musicNow.art || (song && song.art) || APP_ICON_URL,
+    imageText: album ? `${album}${al && al.songs.length ? ` · ${al.songs.length} ${al.songs.length === 1 ? 'song' : 'songs'} heard from it` : ''}` : st.title,
+    smallImage: musicNow.artistImage || undefined,
+    smallText: ar && ar.n ? `${artist} · ${ar.n.toLocaleString()} plays` : artist,
+  });
 }
 
 // Your SteamID: typed in Settings, found during the last scan, or read from the Steam app.
@@ -496,6 +610,7 @@ function guideHotkey() {
   if (overlay && !overlay.isDestroyed() && overlay.isVisible()) hideOverlay(); else showOverlay();
 }
 if (process.env.CV_TEST) global.__cvGuide = () => guideHotkey();
+if (process.env.CV_TEST) global.__cvPresence = { recentCard, musicTick, updatePresence, rpc, rpcMusic, rpcAnime, get media() { return media; }, get store() { return store; }, get anime() { return animeWatch; } };
 // Something picked in the overlay that needs the full app (a page, the details of a game).
 function commandMain(cmd) {
   hideOverlay();
@@ -963,6 +1078,8 @@ function registerIpc() {
   ipcMain.handle('voice:mute', async (_e, v) => { try { await discordVoice.setMute(v); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('voice:deaf', async (_e, v) => { try { await discordVoice.setDeaf(v); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('voice:leave', async () => { try { await discordVoice.leave(); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
+  ipcMain.handle('anime:sites', (_e, list) => { animeSites = (Array.isArray(list) ? list : []).slice(0, 40).map((x) => ({ domain: String(x.domain || '').slice(0, 80), name: String(x.name || '').slice(0, 60) })).filter((x) => x.domain); });
+  ipcMain.handle('anime:recent', () => (animeWatch ? { recent: animeWatch.recent(), today: animeWatch.today(), now: animeWatch.current() } : null));
   ipcMain.handle('presence:hint', (_e, hint) => { uiHint = hint && typeof hint === 'object' ? hint : {}; updateMusicPresence(); updatePresence(); });
   ipcMain.handle('music:stats', () => {
     const m = musicData();
@@ -1012,7 +1129,7 @@ function registerIpc() {
     delete patch.anilistAuth;
     store.data.settings = { ...before, ...patch };
     if ('anilistUser' in patch && patch.anilistUser !== before.anilistUser && anilist) anilist.cache = null;
-    if (['discordClientId', 'discordPresence', 'discordBrowsing', 'discordMusicClientId', 'discordMusic', 'discordButton'].some((k) => k in patch)) { updatePresence(); updateMusicPresence(); }
+    if (['discordClientId', 'discordPresence', 'discordBrowsing', 'discordMusicClientId', 'discordMusic', 'discordButton', 'discordAnime', 'discordAnimeClientId', 'discordRecent'].some((k) => k in patch)) { updatePresence(); updateMusicPresence(); updateAnimePresence(); }
     if (['discordClientId', 'discordClientSecret', 'discordVoiceOn'].some((k) => k in patch)) configureVoice();
     const keyChanged = 'steamGridDbKey' in patch && patch.steamGridDbKey !== before.steamGridDbKey;
     if (ggDeals && ['ggDealsKey', 'ggDealsRegion'].some((k) => k in patch && patch[k] !== before[k])) ggDeals.clear();
@@ -1324,6 +1441,7 @@ if (!app.requestSingleInstanceLock()) {
     setTimeout(() => deals(false).catch(() => {}), 60 * 1000);
     setInterval(() => deals(true).catch(() => {}), services.SIX_HOURS);
     playtime.start();
+    animeWatch = new AnimeWatch({ store, getSites: () => animeSites, onChange: () => updateAnimePresence() });
     setInterval(musicTick, 5000);
     // Settings from removed features (the old Discord tab).
     for (const k of ['discordTab', 'closeDiscordInTray']) if (k in store.data.settings) { delete store.data.settings[k]; store.saveSoon(); }
@@ -1371,6 +1489,7 @@ if (!app.requestSingleInstanceLock()) {
     if (consolePlay) { consolePlay.stop(); consolePlay.flush(); }
     rpc.set(null); rpc.close();
     rpcMusic.set(null); rpcMusic.close();
+    rpcAnime.set(null); rpcAnime.close();
     if (discordVoice) discordVoice.close();
     if (store) store.saveNow();
     if (media) { media.enabled = false; media.stop(); }

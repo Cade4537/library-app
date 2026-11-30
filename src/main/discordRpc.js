@@ -97,7 +97,10 @@ class DiscordRpc {
           details: String(a.details || '').slice(0, 128) || undefined,
           state: a.state ? String(a.state).slice(0, 128) : undefined,
           timestamps: a.start ? { start: Math.floor(a.start / 1000), end: a.end ? Math.floor(a.end / 1000) : undefined } : undefined,
-          assets: a.image ? { large_image: a.image, large_text: (a.imageText || a.details || '').slice(0, 128) } : undefined,
+          assets: a.image ? {
+            large_image: a.image, large_text: (a.imageText || a.details || '').slice(0, 128),
+            small_image: a.smallImage || undefined, small_text: a.smallImage && a.smallText ? String(a.smallText).slice(0, 128) : undefined,
+          } : undefined,
           buttons: Array.isArray(a.buttons) && a.buttons.length ? a.buttons.slice(0, 2) : undefined,
           instance: false,
         } : null,

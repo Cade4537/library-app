@@ -1589,6 +1589,9 @@ function buildSettingsPage() {
     showToast(r.ok ? 'Sent a test status. Check your Discord profile in a few seconds.' : 'Paste a valid Application ID first.', r.ok ? 'info' : 'error');
   } }, 'Test');
   const dcMusicId = h('input', { class: 'text-input', value: s.discordMusicClientId || '', placeholder: 'A second Application ID, only for music', spellcheck: 'false' });
+  const dcAnimeId = h('input', { class: 'text-input', value: s.discordAnimeClientId || '', placeholder: 'Optional third Application ID, only for anime', spellcheck: 'false' });
+  let discordAnime = s.discordAnime !== false;
+  let discordRecent = s.discordRecent !== false;
   const dcSecret = h('input', { class: 'text-input', type: 'password', value: '', placeholder: s.hasDiscordSecret ? 'Saved. Paste again only to replace it' : 'Client secret, from the same application page', spellcheck: 'false', autocomplete: 'off' });
   const vcStatus = h('span', { class: 'help' }, s.voiceConnected ? 'Approved. Your call shows on the guide Home.' : 'Not approved yet.');
   const vcBtn = h('button', { class: 'btn', onclick: async () => {
@@ -1771,6 +1774,10 @@ function buildSettingsPage() {
         toggleRow('Get Crimson Vault button', 'Others see a button on your status that opens this project', discordButton, (v) => { discordButton = v; }),
         h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', {}, 'Music on Discord'), dcMusicSeg, h('div', { class: 'help' }, 'Like Spotify: the song shows as "Listening to", with the album art and a progress bar, separately from the game you are playing. Needs its own second Application ID below (its name there is what Discord shows after "Listening to", so call it something like Music).')),
         h('div', { class: 'field' }, h('label', {}, 'Music Application ID'), dcMusicId),
+        toggleRow('Anime you watch in your browser', 'When one of your watch sites (Anime page, Watch sites) plays in a browser, Discord shows the show and episode as Watching, with its AniList cover. The last 3 episodes are saved.', discordAnime, (v) => { discordAnime = v; }),
+        h('div', { class: 'field' }, h('label', {}, 'Anime Application ID (optional)'), dcAnimeId,
+          h('div', { class: 'help' }, 'Discord shows this application\'s name after "Watching", so name it Anime. Without it, anime uses the music application while no song plays.')),
+        toggleRow('Recent activity when idle', 'With nothing playing, your status rotates through the last 3 episodes you watched, your song and artist on repeat this month, and your last game.', discordRecent, (v) => { discordRecent = v; }),
         toggleRow('Voice call in the guide', 'Your current call on the guide Home: who is in it, who is talking, mute, deafen and leave', discordVoiceOn, (v) => { discordVoiceOn = v; }),
         h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', {}, 'Client secret (for voice)'), dcSecret,
           h('div', { class: 'help' }, 'From the same Discord application page (Reset Secret shows it). Kept encrypted on this PC. Also add http://127.0.0.1 under OAuth2, Redirects there and save; Discord requires it for the sign in.')),
@@ -1798,6 +1805,7 @@ function buildSettingsPage() {
           steamApiKey: steamKey.input.value.trim(), steamId: steamId.value.trim(), gogOwned, openXblKey: xblKey.input.value.trim(), genreSort, ubisoftOwned,
           discordPresence, discordBrowsing, discordClientId: dcId.value.trim(), tvOnStart,
           discordMusic, discordButton, discordMusicClientId: dcMusicId.value.trim(), discordVoiceOn,
+          discordAnime, discordRecent, discordAnimeClientId: dcAnimeId.value.trim(),
           ...(dcSecret.value.trim() ? { discordClientSecret: dcSecret.value.trim() } : {}),
           closeToTray: app.closeToTray, startWithWindows: app.startWithWindows, hotkey: app.hotkey, guideHotkey: app.guideHotkey, guidePad: app.guidePad, dealAlerts: app.dealAlerts,
         });

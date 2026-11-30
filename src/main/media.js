@@ -42,13 +42,30 @@ $lastKey = ''
 $lastOut = ''
 $artTries = 0
 $lastArt = ''
+$loop = 0
+$winTitles = @()
+$browserRe = '(?i)chrome|msedge|edge|opera|firefox|308046B0AF4A39CB|brave|vivaldi|arc'
 while ($true) {
+  $loop++
   $s = $null
   try {
     $all = @($mgr.GetSessions())
     $s = $all | Where-Object { $_.SourceAppUserModelId -like 'AppleInc.AppleMusic*' } | Select-Object -First 1
     if (-not $s -and $anyApp) { $s = $mgr.GetCurrentSession() }
-  } catch {}
+  } catch { $all = @() }
+
+  # 0.26.0: what a web browser is playing (for anime sites), read on its own so it never replaces
+  # your music. Browser window titles (the open tab in each window) say which site it is.
+  $vid = $null
+  try {
+    $bs = $all | Where-Object { $_.SourceAppUserModelId -match $browserRe } | ForEach-Object { @{ s = $_; pb = $_.GetPlaybackInfo() } } | Sort-Object { if ($_.pb.PlaybackStatus.ToString() -eq 'Playing') { 0 } else { 1 } } | Select-Object -First 1
+    if ($bs) {
+      if (($loop % 4) -eq 1) { $winTitles = @(Get-Process -Name chrome,msedge,opera,firefox,brave,vivaldi,arc -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.MainWindowTitle } | Select-Object -First 8) }
+      $bp = Await ($bs.s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
+      $btl = $bs.s.GetTimelineProperties()
+      $vid = @{ app = $bs.s.SourceAppUserModelId; title = $bp.Title; artist = $bp.Artist; album = $bp.AlbumTitle; status = $bs.pb.PlaybackStatus.ToString(); pos = [math]::Round($btl.Position.TotalSeconds); dur = [math]::Round($btl.EndTime.TotalSeconds); wins = $winTitles }
+    }
+  } catch { $vid = $null }
 
   if (Test-Path -LiteralPath $cmdFile) {
     $cmd = (Get-Content -LiteralPath $cmdFile -Raw).Trim()
@@ -97,9 +114,10 @@ while ($true) {
       }
     } catch { $o = @{ active = $false } }
   } else { $lastKey = '' }
+  if ($vid) { $o.video = $vid }
 
-  $line = ConvertTo-Json -InputObject $o -Compress
-  if ($line -ne $lastOut -or $o.status -eq 'Playing') {
+  $line = ConvertTo-Json -InputObject $o -Compress -Depth 4
+  if ($line -ne $lastOut -or $o.status -eq 'Playing' -or ($vid -and $vid.status -eq 'Playing')) {
     [Console]::Out.WriteLine($line)
     [Console]::Out.Flush()
     $lastOut = $line
@@ -222,7 +240,8 @@ class MediaBridge {
     this.state = s;
     // While a song plays the helper reports every 0.7 seconds. Only pass it on when something
     // changed (or the position drifted), so the window is not sent the same artwork over and over.
-    const sig = [s.active, s.app, s.title, s.artist, s.status, s.dur, s.art ? s.art.length + s.art.slice(-32) : ''].join('|');
+    const v = s.video || {};
+    const sig = [s.active, s.app, s.title, s.artist, s.status, s.dur, s.art ? s.art.length + s.art.slice(-32) : '', v.title, v.artist, v.status, (v.wins || []).join('/')].join('|');
     const last = this.lastSent;
     const now = Date.now();
     if (last && last.sig === sig) {

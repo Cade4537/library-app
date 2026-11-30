@@ -86,7 +86,7 @@ function watchRow(e, onGo) {
 // Settings: the list of sites, in order, with an optional search link for each.
 function watchSitesEditor() {
   const box = h('div', { class: 'ws-edit' });
-  const save = (list) => { prefs.set('animeSites', list); draw(); };
+  const save = (list) => { prefs.set('animeSites', list); draw(); sendWatchSites(); };
   const draw = () => {
     const list = watchSites();
     const add = h('input', { class: 'text-input', placeholder: 'Add a site, like crunchyroll.com', spellcheck: 'false' });
@@ -123,3 +123,13 @@ function watchSitesEditor() {
     h('div', { class: 'field', style: { marginTop: '12px' } }, h('label', {}, 'Watch sites, in order'), h('div', { class: 'help' }, 'Watch on uses the first site that fits. Crimson Vault opens the exact page when AniList knows it, otherwise it searches that site for the show.'), box),
     h('div', { class: 'field' }, h('label', {}, 'Search using'), lang, h('div', { class: 'help' }, 'Smaller sites often list shows under the Japanese name.')));
 }
+
+// 0.26.0: Crimson Vault watches for these sites playing in your browser (for Discord), so it needs
+// the list too: names and addresses only.
+function sendWatchSites() {
+  if (!api.setAnimeSites) return;
+  const list = prefs.get('animeSites', null);
+  const all = Array.isArray(list) ? list : WATCH_DEFAULT.map((d) => ({ domain: d }));
+  api.setAnimeSites(all.map((x) => ({ domain: cleanDomain(x.domain), name: siteName(cleanDomain(x.domain)) })).filter((x) => x.domain)).catch(() => {});
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(sendWatchSites, 500));
