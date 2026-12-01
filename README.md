@@ -219,13 +219,10 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.26.0: Discord remembers what you are into
+## What's new in 0.27.0: Save and Clear always in view
 
-- **Anime in your browser.** When one of your watch sites (Anime page, Watch sites, including any you added yourself) plays in Opera, Chrome, Edge, Firefox, Brave or Vivaldi, Discord shows **Watching** with the show, the episode (and how many it has), its AniList cover, how many episodes you watched today, and a View on AniList button. The show and episode come from the titles Windows already shows for the video and the browser window; page contents and history are never read. An episode counts after 5 minutes, and the **last 3** are saved.
-- **Music, Spotify style.** While a song plays your status says which play it is ("4th play"), how many songs from the album you have heard, and (with the artist's picture) your total plays of that artist. Albums are now tracked too.
-- **Games** show hours played and which session this week it is.
-- **Recent activity when idle.** With nothing playing, your status rotates every 30 seconds through the last episodes you watched, your song and top artist on repeat this month, and your last game, so your profile shows what you have been into, not just what is on right now. Turn it off in Settings.
-- **Optional third Discord app for anime.** Discord shows the app's name after "Watching", so make one named Anime and paste its ID in Settings, Connections. Without it, anime uses the music app while no song plays.
+- **Settings:** the Save bar is pinned to the bottom of the window, so Save and Undo changes are always in reach no matter how far you scroll. The moment you change something it pops up and lights up, Discord style, with "You have unsaved changes". Ctrl+S still saves, and leaving Settings still saves for you.
+- **Alerts in the guide:** the alert count and **Clear all** (or Clear for the filter you picked) are pinned at the top of the list instead of below it.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

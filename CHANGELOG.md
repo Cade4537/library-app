@@ -2,6 +2,14 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.26.0: Discord remembers what you are into
+
+- **Anime in your browser.** When one of your watch sites (Anime page, Watch sites, including any you added yourself) plays in Opera, Chrome, Edge, Firefox, Brave or Vivaldi, Discord shows **Watching** with the show, the episode (and how many it has), its AniList cover, how many episodes you watched today, and a View on AniList button. The show and episode come from the titles Windows already shows for the video and the browser window; page contents and history are never read. An episode counts after 5 minutes, and the **last 3** are saved.
+- **Music, Spotify style.** While a song plays your status says which play it is ("4th play"), how many songs from the album you have heard, and (with the artist's picture) your total plays of that artist. Albums are now tracked too.
+- **Games** show hours played and which session this week it is.
+- **Recent activity when idle.** With nothing playing, your status rotates every 30 seconds through the last episodes you watched, your song and top artist on repeat this month, and your last game, so your profile shows what you have been into, not just what is on right now. Turn it off in Settings.
+- **Optional third Discord app for anime.** Discord shows the app's name after "Watching", so make one named Anime and paste its ID in Settings, Connections. Without it, anime uses the music app while no song plays.
+
 ## What's new in 0.25.0: a sharper capture card
 
 - **Sharpen** slider in the capture window (on at 40 by default, 0 turns it off). Cheap capture cards soften edges; this redraws each frame on your graphics card with contrast adaptive sharpening, which sharpens soft detail more than edges that are already crisp, so text gets crisper without halos. It waits for each new frame from the card, so it adds no delay.

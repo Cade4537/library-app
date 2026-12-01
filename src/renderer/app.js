@@ -504,6 +504,7 @@ function render() {
   $('#settingsView').hidden = !st;
   // Leaving Settings with changes saves them.
   if (render.shownView === 'settings' && !st && S.settingsDirty && S.settingsSave) S.settingsSave(true);
+  { const bar = document.querySelector('body > .set-bar'); if (bar) bar.hidden = !st; }
   $('#statsView').hidden = !tv2;
   $('#arcadeView').hidden = !av;
   $('#dealsView').hidden = !dl;

@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.27.0': ['Settings: Save and Undo changes stay pinned to the bottom of the window, and the bar lights up the moment you change something', 'Alerts: the count and Clear stay pinned at the top of the list'],
   '0.26.0': ['Anime you watch on your sites in a browser shows on Discord as Watching: the show, the episode (of how many), its AniList cover and a View on AniList button', 'The last 3 episodes you watched are saved', 'Music on Discord says which play of the song this is, how many songs from the album you have heard, and your plays of the artist', 'Games on Discord show hours played and your session count this week', 'With nothing going on, your status rotates through what you watched, your song on repeat this month and your last game'],
   '0.25.0': ['Capture card: a Sharpen slider that crisps up soft capture card edges on your graphics card, with no added delay', 'Pixel exact (N) shows every capture pixel on one screen pixel, even with Windows display scaling', 'A 1080p 30 option, which some cards send uncompressed and sharper', 'The capture picture is never rescaled before it reaches the screen'],
   '0.24.0': ['Capture card: play a console through your USB HDMI capture card from the Xbox Remote Play page, in its own window with sound, almost no delay, and full screen', 'Picks the capture card and its sound by itself, with 1080p 60 up to 4K 60', 'Capture card time counts on the Stats page with Remote Play'],

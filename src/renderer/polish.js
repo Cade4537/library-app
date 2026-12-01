@@ -25,7 +25,12 @@ function guideAlerts() {
   const kinds = [...new Set(all.map((a) => a.kind || 'info'))];
   if (S.alertFilter && !kinds.includes(S.alertFilter)) S.alertFilter = null;
   const list = S.alertFilter ? all.filter((a) => (a.kind || 'info') === S.alertFilter) : all;
+  // 0.27.0: the count and Clear stay pinned at the top, so they are never a scroll away.
+  const clearLabel = S.alertFilter ? `Clear ${(ALERT_KIND_NAMES[S.alertFilter] || S.alertFilter).toLowerCase()}` : 'Clear all';
   return [
+    h('div', { class: 'gd-ahead' },
+      h('span', { class: 'gd-acount' }, `${list.length} ${list.length === 1 ? 'alert' : 'alerts'}`),
+      h('button', { class: 'gd-aclear', 'data-k': 'al:clear', title: S.alertFilter ? 'Clear only the alerts in this filter' : 'Clear every alert', onclick: () => { prefs.set('alerts', S.alertFilter ? alertList().filter((x) => (x.kind || 'info') !== S.alertFilter) : []); S.alertFilter = null; renderGuide(); } }, icon('close'), clearLabel)),
     kinds.length > 1 ? h('div', { class: 'gd-afilters' },
       h('button', { class: 'chip' + (!S.alertFilter ? ' on' : ''), 'data-k': 'af:all', onclick: () => { S.alertFilter = null; renderGuide(); } }, `All · ${all.length}`),
       kinds.map((k) => h('button', { class: 'chip' + (S.alertFilter === k ? ' on' : ''), 'data-k': `af:${k}`, onclick: () => { S.alertFilter = S.alertFilter === k ? null : k; renderGuide(); } }, `${ALERT_KIND_NAMES[k] || k} · ${all.filter((a) => (a.kind || 'info') === k).length}`))) : null,
@@ -34,7 +39,6 @@ function guideAlerts() {
       h('div', { class: 'hf-text' }, h('b', {}, a.title), a.body ? h('span', {}, a.body) : null),
       h('span', { class: 'gd-atime' }, timeAgo(a.at)),
       h('span', { class: 'gd-ax', role: 'button', 'aria-label': 'Dismiss this alert', title: 'Dismiss', onclick: (ev) => { ev.stopPropagation(); prefs.set('alerts', alertList().filter((x) => x.at !== a.at || x.title !== a.title)); renderGuide(); } }, icon('close'))))),
-    h('button', { class: 'gd-wide', 'data-k': 'al:clear', onclick: () => { prefs.set('alerts', S.alertFilter ? alertList().filter((x) => (x.kind || 'info') !== S.alertFilter) : []); S.alertFilter = null; renderGuide(); } }, icon('close'), S.alertFilter ? `Clear ${(ALERT_KIND_NAMES[S.alertFilter] || S.alertFilter).toLowerCase()}` : 'Clear alerts'),
   ];
 }
 document.addEventListener('DOMContentLoaded', () => { if (api.onAlert) api.onAlert((a) => pushAlert(a)); });

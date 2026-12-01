@@ -59,11 +59,11 @@ function showSettingsPage({ body, actions }) {
     empty.hidden = shown > 0;
   });
   const empty = h('div', { class: 'set-empty', hidden: true }, 'No settings match that search.');
-  const status = h('span', { class: 'set-status' }, 'All changes saved');
+  const status = h('span', { class: 'set-status' }, h('b', {}, 'All changes saved'), h('span', {}, 'Ctrl+S saves'));
   const mk = (a) => h('button', { class: 'btn' + (a.primary ? ' primary' : ''), onclick: async () => {
     if (a.label === 'Cancel') { buildSettingsPage(); showToast('Changes undone'); return; }
     const r = a.run ? await a.run() : undefined;
-    if (a.primary && r !== false) { S.settingsDirty = false; bar.classList.remove('dirty'); status.textContent = 'All changes saved'; }
+    if (a.primary && r !== false) markClean();
   } }, a.label === 'Cancel' ? 'Undo changes' : a.label);
   const save = actions.find((a) => a.primary);
   S.settingsSave = async (quiet) => { if (save && save.run) { await save.run(); S.settingsDirty = false; if (!quiet) showToast('Settings saved'); } };
@@ -71,11 +71,24 @@ function showSettingsPage({ body, actions }) {
     h('div', { class: 'set-bar-left' }, actions.filter((a) => a.left).map(mk)),
     status,
     h('div', { class: 'set-bar-right' }, actions.filter((a) => !a.left).map(mk)));
-  const markDirty = () => { if (!S.settingsDirty) { S.settingsDirty = true; bar.classList.add('dirty'); status.textContent = 'Unsaved changes'; } };
+  // Like Discord: the moment something changes, the bar lights up and says so; Save and Undo never move.
+  const setStatus = (big, small) => { status.firstChild.textContent = big; status.lastChild.textContent = small; };
+  const markDirty = () => {
+    if (S.settingsDirty) return;
+    S.settingsDirty = true;
+    bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('dirty', 'pop');
+    setStatus('You have unsaved changes', 'Save, or undo them');
+  };
+  const markClean = () => { S.settingsDirty = false; bar.classList.remove('dirty', 'pop'); setStatus('All changes saved', 'Ctrl+S saves'); };
+  S.settingsMarkClean = markClean;
   body.addEventListener('input', (e) => { if (e.target !== search) markDirty(); });
   body.addEventListener('click', (e) => { if (e.target.closest('.toggle, .seg button, .size-ctl')) markDirty(); });
   const nav = h('nav', { class: 'set-nav' }, search, hitCount, navBtns);
-  fillEl(box, h('div', { class: 'set-layout' }, nav, h('div', { class: 'set-main' }, body, empty)), bar);
+  fillEl(box, h('div', { class: 'set-layout' }, nav, h('div', { class: 'set-main' }, body, empty)));
+  // The bar sits on the window itself, outside the scrolling page, so it is always in view.
+  document.querySelectorAll('body > .set-bar').forEach((b) => b.remove());
+  document.body.append(bar);
+  bar.hidden = S.view.type !== 'settings';
   body.classList.add('set-body');
   // Highlight the section you are reading.
   const content = $('#content');
@@ -95,5 +108,5 @@ function showSettingsPage({ body, actions }) {
 document.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's' || !S.view || S.view.type !== 'settings') return;
   e.preventDefault();
-  if (S.settingsSave) S.settingsSave().then(() => { const bar = document.querySelector('.set-bar'); if (bar) { bar.classList.remove('dirty'); const st = bar.querySelector('.set-status'); if (st) st.textContent = 'All changes saved'; } });
+  if (S.settingsSave) S.settingsSave().then(() => { if (S.settingsMarkClean) S.settingsMarkClean(); });
 }, true);
