@@ -2,6 +2,11 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.28.0: the phone remote, anywhere, with music
+
+- **Music on your phone.** A new Music tab shows what your PC is playing (Apple Music, Spotify or a browser) with the cover, a progress bar, and previous, play or pause, and next. The Library tab gets a mini player with play and skip at the top.
+- **Away from home.** Settings, Phone remote, **Away from home (Tailscale)** lets the remote work on mobile data or any network. Install Tailscale (free) on the PC and your phone, sign in to the same account on both, turn the switch on, and scan the second QR code. Only your own signed in devices can reach it, the pairing code is still required, and nothing is opened to the open internet or your router.
+
 ## What's new in 0.27.0: Save and Clear always in view
 
 - **Settings:** the Save bar is pinned to the bottom of the window, so Save and Undo changes are always in reach no matter how far you scroll. The moment you change something it pops up and lights up, Discord style, with "You have unsaved changes". Ctrl+S still saves, and leaving Settings still saves for you.

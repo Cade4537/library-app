@@ -913,6 +913,23 @@ function remoteApi() {
       };
     },
     mediaCommand(cmd) { if (media && ['toggle', 'next', 'prev'].includes(cmd)) media.command(cmd); },
+    // 0.29.0: sound. SteelSeries Sonar's mixer when it runs, plus Windows volume keys either way.
+    async sound() {
+      let sonarState = null;
+      let error = '';
+      try { sonarState = await sonar.state(); } catch (e) { error = e.message; }
+      return { sonar: sonarState, sonarError: error, system: !!(padWatch && padWatch.proc) };
+    },
+    async soundSet(kind, q) {
+      try {
+        if (kind === 'volume') await sonar.setVolume(String(q.id), Math.max(0, Math.min(1, Number(q.v) || 0)), String(q.mix || ''), String(q.mode || ''));
+        else if (kind === 'mute') await sonar.setMute(String(q.id), q.m === '1' || q.m === 'true', String(q.mix || ''), String(q.mode || ''));
+        else if (kind === 'chatmix') await sonar.setChatMix(Math.max(-1, Math.min(1, Number(q.b) || 0)));
+        else if (kind === 'system') { if (!padWatch || !padWatch.volume(String(q.k))) return { ok: false, error: 'Windows volume needs the controller helper. Turn on "Controller opens the guide" in Settings.' }; }
+        else return { ok: false, error: 'Unknown' };
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
   };
 }
 

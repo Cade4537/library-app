@@ -31,11 +31,14 @@ public static class CvPad {
     if (joined) AttachThreadInput(me, other, false);
     if (GetForegroundWindow() != h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }
   }
+  static void Key(byte vk) { keybd_event(vk, 0, 1, UIntPtr.Zero); keybd_event(vk, 0, 3, UIntPtr.Zero); }
   public static void Run() {
     new Thread(() => {
       string line;
       while ((line = Console.ReadLine()) != null) {
         if (line.StartsWith("front:")) { long v; if (long.TryParse(line.Substring(6), out v)) { try { Front(v); } catch {} } }
+        // 0.29.0: Windows volume keys, for the phone remote (the same as the keys on a keyboard).
+        else if (line == "vol:up") Key(0xAF); else if (line == "vol:down") Key(0xAE); else if (line == "vol:mute") Key(0xAD);
         else if (line == "quit") Environment.Exit(0);
       }
       Environment.Exit(0);
@@ -113,6 +116,12 @@ class PadWatch {
   }
 
   restart(mode) { this.stop(); this.failures = 0; this.start(mode); }
+
+  // Windows volume up, down or mute; false when the helper is not running.
+  volume(kind) {
+    if (!this.proc || !['up', 'down', 'mute'].includes(kind)) return false;
+    try { this.proc.stdin.write(`vol:${kind}\n`); return true; } catch { return false; }
+  }
 
   // Bring a window to the front (the overlay, opened from the controller).
   front(handle) { if (this.proc) { try { this.proc.stdin.write(`front:${handle}\n`); } catch {} } }

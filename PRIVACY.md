@@ -66,7 +66,7 @@ Off by default. When you turn it on, it only answers devices on your home networ
 
 **Away from home (Tailscale)** is a second switch, also off by default. When on, the remote also answers Tailscale addresses, which only devices signed in to your own Tailscale account can reach. The pairing code is still required. Crimson Vault does not set up Tailscale, open ports on your router, or expose anything to the open internet.
 
-The remote can show the song playing on your PC and send play, pause, next and previous. That information goes only to your paired phone.
+The remote can show the song playing on your PC, send play, pause, next and previous, change SteelSeries Sonar's volumes (through Sonar on this PC), and press the Windows volume keys. That information goes only to your paired phone.
 
 ## Children
 

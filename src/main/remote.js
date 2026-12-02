@@ -164,6 +164,13 @@ class RemoteServer {
     if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? this.api.media(url.searchParams.get('k') || '') : { active: false });
     const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
     if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
+    // Sound: Sonar channels and Windows volume.
+    if (url.pathname === '/api/sound' && req.method === 'GET') return this.send(res, 200, this.api.sound ? await this.api.sound() : { sonar: null, system: false });
+    const sm = url.pathname.match(/^\/api\/sound\/(volume|mute|chatmix|system)$/);
+    if (sm && req.method === 'POST') {
+      const q = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, String(v).slice(0, 40)]));
+      return this.send(res, 200, this.api.soundSet ? await this.api.soundSet(sm[1], q) : { ok: false });
+    }
     const m = url.pathname.match(/^\/api\/(launch|install|uninstall)\/(.+)$/);
     if (m && req.method === 'POST') {
       const id = decodeURIComponent(m[2]);
@@ -228,9 +235,18 @@ h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--m);m
 .prog{width:min(84vw,360px);height:5px;border-radius:3px;background:var(--p2);overflow:hidden}.prog span{display:block;height:100%;background:var(--a)}
 .times{width:min(84vw,360px);display:flex;justify-content:space-between;color:var(--m);font-size:12px;margin-top:-12px;font-variant-numeric:tabular-nums}
 .ctl{display:flex;align-items:center;gap:22px}
+.snd{margin-top:26px;text-align:left;width:100%}
+.ch{display:grid;grid-template-columns:42px 64px 1fr 40px;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--p);border:1px solid var(--line);margin-bottom:8px}
+.ch.off{opacity:.55}.ch .ic{width:42px;height:42px}.ch .ic.on{background:rgba(225,29,46,.25);color:#ff8f99}
+.ch b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch span{text-align:right;color:var(--m);font-size:13px;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:4px;background:linear-gradient(90deg,var(--c,var(--a)) var(--v,50%),var(--p2) var(--v,50%));border:0;padding:0;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.sysv{display:flex;gap:10px;align-items:center}.sysv .btn{flex:1;height:48px}
+.modes{display:flex;gap:6px;margin-bottom:10px}.modes button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}.modes button.on{background:#fff;color:#000}
+.note2{color:var(--m);font-size:12.5px;margin:6px 2px 10px}
 </style></head><body>
 <header><div class="brand"><span class="gem"></span>Crimson Vault</div>
-<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music</button><button data-tab="sto">Storage</button></div>
+<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="sto">Storage</button></div>
 <div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off"></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
 </header>
@@ -240,13 +256,32 @@ h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--m);m
 <script>
 let lib=[],tab='lib',filter='installed',q='',status={},mus={active:false},artKey='',artSrc='';
 const IC={prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
+let snd=null,sndBusy=0,sndMix='monitoring';
+const CH_COL={master:'#fff',game:'#3ddc84',chat:'#5865f2',media:'#ff9f43',aux:'#a29bfe',mic:'#ff4d6d'};
+async function loadSound(){if(Date.now()-sndBusy<1500)return;try{snd=await api('/api/sound')}catch(e){snd=null}}
+const sndPost=(kind,params)=>fetch('/api/sound/'+kind+'?'+new URLSearchParams(params),{method:'POST'}).then((r)=>r.json()).then((r)=>{if(r&&r.ok===false&&r.error)toast(r.error)}).catch(()=>{});
+let volT=0;
+function soundHtml(){if(!snd)return'';const s=snd.sonar;let h='<div class="snd"><h3>Sound</h3>';
+ if(s&&s.ok!==false&&s.channels){const stream=s.mode==='stream';const mixes=stream?Object.keys(s.mixes||{}):[];if(stream&&!mixes.includes(sndMix))sndMix=mixes[0]||'monitoring';
+  if(stream&&mixes.length>1)h+='<div class="modes">'+mixes.map((k)=>'<button data-mix="'+esc(k)+'" class="'+(k===sndMix?'on':'')+'">'+esc((s.mixes||{})[k]||k)+'</button>').join('')+'</div>';
+  h+=s.channels.map((c)=>{const v=(stream?(c.mixes||{})[sndMix]:c.classic)||{volume:0,muted:false};const pct=Math.round(v.volume*100);return'<div class="ch'+(v.muted?' off':'')+'" style="--c:'+(CH_COL[c.id]||'#fff')+'"><button class="ic'+(v.muted?' on':'')+'" data-mute="'+esc(c.id)+'" data-m="'+(v.muted?0:1)+'" aria-label="'+(v.muted?'Unmute ':'Mute ')+esc(c.label)+'">'+(v.muted?'✕':'♪')+'</button><b>'+esc(c.label)+'</b><input type="range" min="0" max="100" value="'+pct+'" style="--v:'+pct+'%" data-vol="'+esc(c.id)+'" aria-label="'+esc(c.label)+' volume"><span>'+pct+'</span></div>'}).join('');
+  if(s.chatMix){const b=Math.round(s.chatMix.balance*100);h+='<div class="ch" style="--c:#fff;grid-template-columns:64px 1fr 64px"><b>Game</b><input type="range" min="-100" max="100" value="'+b+'" style="--v:'+((b+100)/2)+'%" data-chatmix="1" aria-label="Chat mix"><b style="text-align:right">Chat</b></div>'}
+  h+='<div class="note2">SteelSeries Sonar on your PC</div>'}
+ else if(snd.sonarError)h+='<div class="note2">'+esc(snd.sonarError)+'</div>';
+ if(snd.system)h+='<div class="sysv"><button class="btn" data-sys="down">Volume −</button><button class="btn" data-sys="mute">Mute</button><button class="btn" data-sys="up">Volume +</button></div><div class="note2">Windows volume, like the keys on a keyboard</div>';
+ return h+'</div>'}
+function wireSound(){document.querySelectorAll('[data-vol]').forEach((r)=>{r.oninput=()=>{sndBusy=Date.now();r.style.setProperty('--v',r.value+'%');r.nextElementSibling.textContent=r.value;clearTimeout(volT);volT=setTimeout(()=>sndPost('volume',{id:r.dataset.vol,v:(r.value/100).toFixed(2),mix:sndMix,mode:snd.sonar.mode}),120)}});
+ document.querySelectorAll('[data-chatmix]').forEach((r)=>{r.oninput=()=>{sndBusy=Date.now();r.style.setProperty('--v',((+r.value+100)/2)+'%');clearTimeout(volT);volT=setTimeout(()=>sndPost('chatmix',{b:(r.value/100).toFixed(2)}),120)}});
+ document.querySelectorAll('[data-mute]').forEach((b)=>b.onclick=async()=>{sndBusy=0;await sndPost('mute',{id:b.dataset.mute,m:b.dataset.m,mix:sndMix,mode:snd.sonar.mode});await loadSound();render()});
+ document.querySelectorAll('[data-mix]').forEach((b)=>b.onclick=()=>{sndMix=b.dataset.mix;render()});
+ document.querySelectorAll('[data-sys]').forEach((b)=>b.onclick=()=>sndPost('system',{k:b.dataset.sys}))}
 const mmss=(s)=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 async function loadMusic(){try{const r=await api('/api/media?k='+encodeURIComponent(artKey));if(r.art){artSrc=r.art;artKey=r.artKey}else if(!r.artKey){artSrc='';artKey=''}mus=r;mus.at=Date.now()}catch(e){mus={active:false}}}
 async function cmd(c){await fetch('/api/media/'+c,{method:'POST'});if(c==='toggle'&&mus.active){mus.playing=!mus.playing;render()}setTimeout(async()=>{await loadMusic();render()},c==='toggle'?400:900)}
 function miniHtml(){if(!mus.active)return'';return'<div class="mini">'+(artSrc?'<img src="'+artSrc+'">':'<div class="na"></div>')+'<div class="tx"><div>'+esc(mus.title)+'</div><div>'+esc(mus.artist)+'</div></div><button class="ic" data-c="toggle" aria-label="'+(mus.playing?'Pause':'Play')+'">'+(mus.playing?IC.pause:IC.play)+'</button><button class="ic" data-c="next" aria-label="Next song">'+IC.next+'</button></div>'}
-function renderMusic(){if(!mus.active){$('#main').innerHTML='<div class="empty">Nothing is playing on your PC.<br>Start a song in Apple Music, Spotify or your browser.</div>';return}
+function renderMusic(){if(!mus.active){$('#main').innerHTML='<div class="empty">Nothing is playing on your PC.<br>Start a song in Apple Music, Spotify or your browser.</div>'+soundHtml();wire();wireSound();return}
  const pos=mus.playing?Math.min(mus.dur||1e9,(mus.pos||0)+(Date.now()-mus.at)/1000):(mus.pos||0);
- $('#main').innerHTML='<div class="player"><div class="cover">'+(artSrc?'<img src="'+artSrc+'">':'')+'</div><div><div class="ptitle">'+esc(mus.title)+'</div><div class="partist">'+esc([mus.artist,mus.album].filter(Boolean).join(' · '))+'</div></div>'+(mus.dur?'<div class="prog"><span style="width:'+Math.min(100,pos/mus.dur*100)+'%"></span></div><div class="times"><span>'+mmss(pos)+'</span><span>'+mmss(mus.dur)+'</span></div>':'')+'<div class="ctl"><button class="ic" data-c="prev" aria-label="Previous song">'+IC.prev+'</button><button class="ic big" data-c="toggle" aria-label="'+(mus.playing?'Pause':'Play')+'">'+(mus.playing?IC.pause:IC.play)+'</button><button class="ic" data-c="next" aria-label="Next song">'+IC.next+'</button></div></div>';wire()}
+ $('#main').innerHTML='<div class="player"><div class="cover">'+(artSrc?'<img src="'+artSrc+'">':'')+'</div><div><div class="ptitle">'+esc(mus.title)+'</div><div class="partist">'+esc([mus.artist,mus.album].filter(Boolean).join(' · '))+'</div></div>'+(mus.dur?'<div class="prog"><span style="width:'+Math.min(100,pos/mus.dur*100)+'%"></span></div><div class="times"><span>'+mmss(pos)+'</span><span>'+mmss(mus.dur)+'</span></div>':'')+'<div class="ctl"><button class="ic" data-c="prev" aria-label="Previous song">'+IC.prev+'</button><button class="ic big" data-c="toggle" aria-label="'+(mus.playing?'Pause':'Play')+'">'+(mus.playing?IC.pause:IC.play)+'</button><button class="ic" data-c="next" aria-label="Next song">'+IC.next+'</button></div>'+soundHtml()+'</div>';wire();wireSound()}
 function wire(){document.querySelectorAll('[data-c]').forEach((b)=>b.onclick=()=>cmd(b.dataset.c))}
 const $=(s)=>document.querySelector(s);
 const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -285,12 +320,12 @@ async function renderStorage(){const d=await api('/api/drives');const inst=lib.f
  $('#main').innerHTML='<h3>Drives</h3>'+(d||[]).map((x)=>'<div class="drive"><b>'+esc(x.id)+'</b> '+esc(x.label||'')+'<div class="meter"><span style="width:'+Math.round((1-x.free/x.size)*100)+'%"></span></div>'+fmtB(x.free)+' free of '+fmtB(x.size)+'</div>').join('')+
  '<h3>Installed games by size</h3>'+(inst.length?inst.map((it)=>'<div class="row"><div class="thumb"><div class="art">'+art(it)+'</div></div><div class="tx"><div>'+esc(it.name)+'</div><div>'+fmtB(it.size)+' · '+esc(it.drive||'')+'</div></div><button data-id="'+esc(it.id)+'">Uninstall</button></div>').join(''):'<div class="empty">No sizes yet</div>');
  document.querySelectorAll('.row button').forEach((b)=>b.onclick=()=>act(lib.find((x)=>x.id===b.dataset.id),'uninstall'))}
-document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=async()=>{tab=b.dataset.tab;if(tab==='mus')await loadSound();document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b));render()});
 document.querySelectorAll('#seg button').forEach((b)=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('#seg button').forEach((x)=>x.classList.toggle('on',x===b));render()});
 $('#q').oninput=(e)=>{q=e.target.value.trim();render()};$('#sheet').onclick=(e)=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 load();setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
 // Music refreshes quickly while you look at it; the progress bar moves in between.
-setInterval(async()=>{if(document.visibilityState!=='visible')return;if(tab==='mus'){await loadMusic();render()}else if(tab==='lib'){const was=mus.title+mus.playing;await loadMusic();if(was!==mus.title+mus.playing)render()}},3000);
+setInterval(async()=>{if(document.visibilityState!=='visible')return;if(tab==='mus'){await loadMusic();await loadSound();if(!(document.activeElement&&document.activeElement.type==='range'))render()}else if(tab==='lib'){const was=mus.title+mus.playing;await loadMusic();if(was!==mus.title+mus.playing)render()}},3000);
 setInterval(()=>{if(tab==='mus'&&mus.playing&&document.visibilityState==='visible'){const s=document.querySelector('.prog span'),t=document.querySelector('.times span');if(s&&mus.dur){const p=Math.min(mus.dur,(mus.pos||0)+(Date.now()-mus.at)/1000);s.style.width=Math.min(100,p/mus.dur*100)+'%';if(t)t.textContent=mmss(p)}}},1000);
 </script></body></html>`;
 

@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.29.0': ['Phone remote: the Music tab is now Music & sound, with a slider and mute for every SteelSeries Sonar channel, chat mix, and Windows volume up, down and mute'],
   '0.28.0': ['Phone remote: a Music tab with the cover, progress, play, pause, next and previous, plus a mini player with skip on the Library tab', 'Phone remote away from home: turn on Tailscale in Settings to use it on mobile data, with its own QR code'],
   '0.27.0': ['Settings: Save and Undo changes stay pinned to the bottom of the window, and the bar lights up the moment you change something', 'Alerts: the count and Clear stay pinned at the top of the list'],
   '0.26.0': ['Anime you watch on your sites in a browser shows on Discord as Watching: the show, the episode (of how many), its AniList cover and a View on AniList button', 'The last 3 episodes you watched are saved', 'Music on Discord says which play of the song this is, how many songs from the album you have heard, and your plays of the artist', 'Games on Discord show hours played and your session count this week', 'With nothing going on, your status rotates through what you watched, your song on repeat this month and your last game'],
