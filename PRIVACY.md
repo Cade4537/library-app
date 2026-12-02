@@ -68,6 +68,8 @@ Off by default. When you turn it on, it only answers devices on your home networ
 
 The remote can show the song playing on your PC, send play, pause, next and previous, change SteelSeries Sonar's volumes (through Sonar on this PC), and press the Windows volume keys. That information goes only to your paired phone.
 
+**Mouse and keyboard** is a third switch, off by default. When on, your paired phone can move the pointer, click, scroll, type and press keys on this PC. Crimson Vault does not record what you type or where you click: each press is sent once to Windows and forgotten. Windows does not let it control programs running as administrator, the lock screen or permission (UAC) prompts.
+
 ## Children
 
 Crimson Vault does not collect anything from anyone, so it collects nothing from children either. The services above have their own age rules.

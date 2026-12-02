@@ -527,7 +527,9 @@ function moreSettingsSections(s, state) {
   };
   const tsToggle = toggleRow('Away from home (Tailscale)', 'Lets the remote work on mobile data and other networks through your own Tailscale network', !!s.remoteTailscale, async (v) => { tsOn = v; drawBoth(await api.remoteTailscale(v)); });
   const drawRemoteBase = drawRemote;
-  const drawBoth = (info) => { drawRemoteBase(info); drawTs(info); tsToggle.hidden = !(info && info.enabled); };
+  // 0.30.0: mouse and keyboard from the phone. Off by default: it is full control of this PC.
+  const inToggle = toggleRow('Mouse and keyboard', 'A trackpad and keyboard on your phone that move the pointer, click, scroll and type on this PC. Anyone with your paired phone can control the PC while this is on.', !!s.remoteInput, async (v) => { drawBoth(await api.remoteInput(v)); });
+  const drawBoth = (info) => { drawRemoteBase(info); drawTs(info); tsToggle.hidden = !(info && info.enabled); inToggle.hidden = !(info && info.enabled); };
   api.remoteInfo().then(drawBoth).catch(() => {});
   // Tailscale can come up after Settings opens.
   const tsPoll = setInterval(() => { if (!ts.isConnected) { clearInterval(tsPoll); return; } if (tsOn) api.remoteInfo().then(drawTs).catch(() => {}); }, 8000);
@@ -548,6 +550,7 @@ function moreSettingsSections(s, state) {
     h('div', { class: 'section-label' }, 'Phone remote'),
     h('div', { class: 'field' }, remoteToggle, qr),
     h('div', { class: 'field' }, tsToggle, ts),
+    h('div', { class: 'field' }, inToggle),
     ...qolSettings(s),
     ...(typeof plusSettings === 'function' ? plusSettings() : []),
     ...healthSection(),

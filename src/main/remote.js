@@ -164,6 +164,13 @@ class RemoteServer {
     if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? this.api.media(url.searchParams.get('k') || '') : { active: false });
     const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
     if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
+    // Mouse and keyboard.
+    if (url.pathname === '/api/input' && req.method === 'GET') return this.send(res, 200, { on: this.api.inputOn ? this.api.inputOn() : false });
+    const im = url.pathname.match(/^\/api\/input\/(move|click|scroll|text|key)$/);
+    if (im && req.method === 'POST') {
+      const q = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, String(v).slice(0, 220)]));
+      return this.send(res, 200, this.api.input ? this.api.input(im[1], q) : { ok: false });
+    }
     // Sound: Sonar channels and Windows volume.
     if (url.pathname === '/api/sound' && req.method === 'GET') return this.send(res, 200, this.api.sound ? await this.api.sound() : { sonar: null, system: false });
     const sm = url.pathname.match(/^\/api\/sound\/(volume|mute|chatmix|system)$/);
@@ -195,7 +202,7 @@ const PHONE_PAGE = String.raw`<!doctype html>
 header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,transparent);padding:14px 16px 10px;padding-top:max(14px,env(safe-area-inset-top))}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.14em;font-size:12px;text-transform:uppercase;color:var(--m)}
 .gem{width:18px;height:16px;background:linear-gradient(160deg,#ff5a64,#a3101e);clip-path:polygon(18% 0,82% 0,100% 33%,50% 100%,0 33%)}
-.tabs{display:flex;gap:6px;margin-top:12px}.tabs button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}
+.tabs{display:flex;gap:6px;margin-top:12px}.tabs button{white-space:nowrap;flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}
 .tabs button.on{background:var(--a);border-color:var(--a);color:#fff}
 .bar{display:flex;gap:8px;margin-top:10px}input{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--t);padding:0 12px;font-size:15px}
 .seg{display:flex;gap:6px;margin-top:10px;overflow-x:auto}.seg button{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:600}
@@ -244,9 +251,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 .sysv{display:flex;gap:10px;align-items:center}.sysv .btn{flex:1;height:48px}
 .modes{display:flex;gap:6px;margin-bottom:10px}.modes button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}.modes button.on{background:#fff;color:#000}
 .note2{color:var(--m);font-size:12.5px;margin:6px 2px 10px}
+.pad{position:relative;height:min(52vh,420px);border-radius:18px;background:radial-gradient(120% 90% at 50% 0%,#1d1d21,#111114);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;display:flex!important;align-items:center;justify-content:center;color:#3a3a42;font-size:13px;text-align:center;padding:20px}
+.pad.act{border-color:rgba(225,29,46,.5)}
+.mb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mb button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700;font-size:15px}
+.mb button:active,.keys button:active{background:#34343b}
+.kb{display:flex;gap:8px;margin-top:14px}.kb input{flex:1}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.keys button{height:42px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--t);font-weight:700;font-size:13px}
+.spd{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--m);font-size:13px}.spd input{flex:1}
 </style></head><body>
 <header><div class="brand"><span class="gem"></span>Crimson Vault</div>
-<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="sto">Storage</button></div>
+<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
 <div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off"></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
 </header>
@@ -275,6 +289,44 @@ function wireSound(){document.querySelectorAll('[data-vol]').forEach((r)=>{r.oni
  document.querySelectorAll('[data-mute]').forEach((b)=>b.onclick=async()=>{sndBusy=0;await sndPost('mute',{id:b.dataset.mute,m:b.dataset.m,mix:sndMix,mode:snd.sonar.mode});await loadSound();render()});
  document.querySelectorAll('[data-mix]').forEach((b)=>b.onclick=()=>{sndMix=b.dataset.mix;render()});
  document.querySelectorAll('[data-sys]').forEach((b)=>b.onclick=()=>sndPost('system',{k:b.dataset.sys}))}
+// ---------- Mouse and keyboard ----------
+let inputOn=false,speed=+(localStorage.getItem('cvSpeed')||1.6);
+async function loadInput(){try{inputOn=(await api('/api/input')).on}catch(e){inputOn=false}$('#padTab').hidden=!inputOn;if(!inputOn&&tab==='pad'){tab='lib';document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x.dataset.tab==='lib'))}}
+const inPost=(kind,params)=>fetch('/api/input/'+kind+'?'+new URLSearchParams(params),{method:'POST'}).then((r)=>r.json()).then((r)=>{if(r&&r.ok===false&&r.error)toast(r.error)}).catch(()=>{});
+// Moves are added up and sent about 40 times a second, so a slow network never queues them.
+let acc={x:0,y:0},sending=false,scrollAcc=0;
+function flushMove(){if(sending||(!Math.round(acc.x)&&!Math.round(acc.y)))return;const x=Math.round(acc.x),y=Math.round(acc.y);acc.x-=x;acc.y-=y;sending=true;fetch('/api/input/move?x='+x+'&y='+y,{method:'POST'}).catch(()=>{}).finally(()=>{sending=false;flushMove()})}
+setInterval(flushMove,25);
+function renderPad(){
+ $('#main').innerHTML='<div class="pad" id="pad"><span style="pointer-events:none">Drag to move. Tap to click.<br>Two fingers: drag to scroll, tap to right click.<br>Hold, then drag, to select or move things.</span></div>'+
+ '<div class="mb"><button data-mc="l">Left click</button><button data-mc="r">Right click</button></div>'+
+ '<div class="spd">Speed <input type="range" min="0.6" max="4" step="0.1" value="'+speed+'" id="spd"></div>'+
+ '<div class="kb"><input id="kbIn" placeholder="Type here to type on the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="btn" style="height:40px;padding:0 14px" data-k="enter">Enter</button></div>'+
+ '<div class="keys">'+[['backspace','⌫'],['esc','Esc'],['tab','Tab'],['win','Start'],['left','←'],['up','↑'],['down','↓'],['right','→'],['alt+tab','Alt+Tab'],['ctrl+c','Copy'],['ctrl+v','Paste'],['f11','F11'],['space','Space'],['alt+f4','Alt+F4'],['win+d','Desktop'],['delete','Del']].map((k)=>'<button data-k="'+k[0]+'">'+k[1]+'</button>').join('')+'</div>';
+ const pad=$('#pad');const pts=new Map();let start=0,moved=0,multi=false,lastMid=null,holdT=0,dragging=false;
+ pad.addEventListener('pointerdown',(e)=>{pad.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pad.classList.add('act');
+  if(pts.size===1){start=Date.now();moved=0;multi=false;holdT=setTimeout(()=>{if(moved<8){dragging=true;inPost('click',{b:'ld'});if(navigator.vibrate)navigator.vibrate(15)}},450)}
+  else{multi=true;clearTimeout(holdT);const a=[...pts.values()];lastMid=(a[0].y+a[1].y)/2}});
+ pad.addEventListener('pointermove',(e)=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  if(pts.size>=2){const a=[...pts.values()];const mid=(a[0].y+a[1].y)/2;scrollAcc+=(lastMid-mid);lastMid=mid;const steps=Math.trunc(scrollAcc/28);if(steps){scrollAcc-=steps*28;inPost('scroll',{v:steps,h:0})}return}
+  if(moved>8)clearTimeout(holdT);
+  // Faster finger, farther pointer: like a laptop trackpad.
+  const v=Math.hypot(dx,dy);const k=speed*(1+Math.min(v,30)/18);acc.x+=dx*k;acc.y+=dy*k});
+ const up=(e)=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);clearTimeout(holdT);
+  if(pts.size===0){pad.classList.remove('act');const quick=Date.now()-start<250&&moved<10;
+   if(dragging){dragging=false;inPost('click',{b:'lu'})}
+   else if(multi&&Date.now()-start<350&&moved<30)inPost('click',{b:'r'});
+   else if(!multi&&quick)inPost('click',{b:'l'});
+   multi=false;scrollAcc=0}};
+ pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+ document.querySelectorAll('[data-mc]').forEach((b)=>b.onclick=()=>inPost('click',{b:b.dataset.mc}));
+ document.querySelectorAll('.keys [data-k],.kb [data-k]').forEach((b)=>b.onclick=()=>inPost('key',{k:b.dataset.k}));
+ $('#spd').oninput=(e)=>{speed=+e.target.value;localStorage.setItem('cvSpeed',speed)};
+ // Typing: what you type goes to the PC as you type it; Backspace on an empty box still deletes there.
+ const kb=$('#kbIn');let prev='';
+ kb.addEventListener('input',()=>{const v=kb.value;if(v.startsWith(prev)){const add=v.slice(prev.length);if(add)inPost('text',{t:add})}else{let common=0;while(common<v.length&&common<prev.length&&v[common]===prev[common])common++;for(let i=0;i<prev.length-common;i++)inPost('key',{k:'backspace'});const add=v.slice(common);if(add)inPost('text',{t:add})}prev=v;if(v.length>60){kb.value='';prev=''}});
+ kb.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefault();inPost('key',{k:'enter'});kb.value='';prev=''}else if(e.key==='Backspace'&&!kb.value){inPost('key',{k:'backspace'})}});
+}
 const mmss=(s)=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 async function loadMusic(){try{const r=await api('/api/media?k='+encodeURIComponent(artKey));if(r.art){artSrc=r.art;artKey=r.artKey}else if(!r.artKey){artSrc='';artKey=''}mus=r;mus.at=Date.now()}catch(e){mus={active:false}}}
 async function cmd(c){await fetch('/api/media/'+c,{method:'POST'});if(c==='toggle'&&mus.active){mus.playing=!mus.playing;render()}setTimeout(async()=>{await loadMusic();render()},c==='toggle'?400:900)}
@@ -290,7 +342,7 @@ const hrs=(m)=>!m?'':m<60?m+' min':(m/60).toFixed(m<600?1:0)+' hrs';
 const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
 const api=async(p,m='GET')=>{const r=await fetch(p,{method:m});if(r.status===401){location.reload();throw 0}return r.json()};
 const art=(it)=>it.cover?'<img loading="lazy" src="/cover/'+encodeURIComponent(it.id)+'">':'<div class="ini">'+esc((it.name.match(/[A-Za-z0-9]/)||['?'])[0])+'</div>';
-async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();render()}
+async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();if(tab!=='pad')render()}
 function list(){let l=lib.filter((it)=>!it.hidden);
  if(filter==='installed')l=l.filter((it)=>it.installed&&it.kind==='game');
  else if(filter==='owned')l=l.filter((it)=>!it.installed&&it.owned&&it.kind==='game');
@@ -302,6 +354,7 @@ function list(){let l=lib.filter((it)=>!it.hidden);
 function render(){$('#libBar').style.display=tab==='lib'?'':'none';
  if(tab==='sto')return renderStorage();
  if(tab==='mus')return renderMusic();
+ if(tab==='pad')return renderPad();
  const l=list();const run=lib.find((it)=>it.running);
  $('#main').innerHTML=miniHtml()+(run?'<div class="now"><b>Playing now</b> '+esc(run.name)+'</div>':'')+(l.length?'<div class="grid">'+l.map((it)=>'<button class="card'+(!it.installed&&it.owned?' ni':'')+'" data-id="'+esc(it.id)+'"><div class="art">'+art(it)+(it.running?'<span class="tag run">Playing</span>':!it.installed&&it.owned?'<span class="tag">Not installed</span>':'')+'</div><div class="name">'+esc(it.name)+'</div></button>').join('')+'</div>':'<div class="empty">Nothing here</div>');
  document.querySelectorAll('.card').forEach((c)=>c.onclick=()=>openSheet(c.dataset.id));wire()}

@@ -20,6 +20,48 @@ public static class CvPad {
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
   [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [StructLayout(LayoutKind.Sequential)] struct MI { public int dx; public int dy; public uint data; public uint flags; public uint time; public IntPtr extra; }
+  [StructLayout(LayoutKind.Sequential)] struct KI { public ushort vk; public ushort scan; public uint flags; public uint time; public IntPtr extra; }
+  [StructLayout(LayoutKind.Explicit)] struct UN { [FieldOffset(0)] public MI mi; [FieldOffset(0)] public KI ki; }
+  [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public UN u; }
+  [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] inputs, int size);
+  static void Mouse(int dx, int dy, uint data, uint flags) {
+    var i = new INPUT[1]; i[0].type = 0; i[0].u.mi.dx = dx; i[0].u.mi.dy = dy; i[0].u.mi.data = data; i[0].u.mi.flags = flags;
+    SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+  }
+  static void KeyVk(ushort vk, bool up) {
+    var i = new INPUT[1]; i[0].type = 1; i[0].u.ki.vk = vk; i[0].u.ki.flags = up ? 2u : 0u;
+    SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+  }
+  // Typing: each character as itself (KEYEVENTF_UNICODE), so any language and symbol works.
+  static void Type(string text) {
+    foreach (char ch in text) {
+      if (ch == '\\n') { KeyVk(0x0D, false); KeyVk(0x0D, true); continue; }
+      var i = new INPUT[2];
+      i[0].type = 1; i[0].u.ki.scan = ch; i[0].u.ki.flags = 4;
+      i[1].type = 1; i[1].u.ki.scan = ch; i[1].u.ki.flags = 4 | 2;
+      SendInput(2, i, Marshal.SizeOf(typeof(INPUT)));
+    }
+  }
+  static void Input(string line) {
+    string[] p = line.Split(':');
+    if (p[0] == "mm" && p.Length == 3) { int x, y; if (int.TryParse(p[1], out x) && int.TryParse(p[2], out y)) Mouse(x, y, 0, 0x0001); }
+    else if (p[0] == "mc" && p.Length == 2) {
+      if (p[1] == "l") { Mouse(0, 0, 0, 0x0002); Mouse(0, 0, 0, 0x0004); }
+      else if (p[1] == "r") { Mouse(0, 0, 0, 0x0008); Mouse(0, 0, 0, 0x0010); }
+      else if (p[1] == "m") { Mouse(0, 0, 0, 0x0020); Mouse(0, 0, 0, 0x0040); }
+      else if (p[1] == "d") { Mouse(0, 0, 0, 0x0002); Mouse(0, 0, 0, 0x0004); Mouse(0, 0, 0, 0x0002); Mouse(0, 0, 0, 0x0004); }
+      else if (p[1] == "ld") Mouse(0, 0, 0, 0x0002); else if (p[1] == "lu") Mouse(0, 0, 0, 0x0004);
+    }
+    else if (p[0] == "mw" && p.Length == 3) { int v, hz; if (int.TryParse(p[1], out v) && int.TryParse(p[2], out hz)) { if (v != 0) Mouse(0, 0, (uint)(v * 120), 0x0800); if (hz != 0) Mouse(0, 0, (uint)(hz * 120), 0x1000); } }
+    else if (p[0] == "kt" && p.Length == 2) { try { Type(System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p[1]))); } catch {} }
+    else if (p[0] == "kk" && p.Length == 2) {
+      // Key presses, with Ctrl/Alt/Shift/Win held for combos like "ctrl+c" or "alt+tab".
+      string[] keys = p[1].Split('+'); var held = new System.Collections.Generic.List<ushort>();
+      for (int k = 0; k < keys.Length; k++) { ushort vk; if (!ushort.TryParse(keys[k], out vk) || vk == 0) return; if (k < keys.Length - 1) { KeyVk(vk, false); held.Add(vk); } else { KeyVk(vk, false); KeyVk(vk, true); } }
+      for (int k = held.Count - 1; k >= 0; k--) KeyVk(held[k], true);
+    }
+  }
   // Windows only lets the app in front hand over focus, so join its input for a moment.
   public static void Front(long handle) {
     IntPtr h = new IntPtr(handle);
@@ -39,6 +81,8 @@ public static class CvPad {
         if (line.StartsWith("front:")) { long v; if (long.TryParse(line.Substring(6), out v)) { try { Front(v); } catch {} } }
         // 0.29.0: Windows volume keys, for the phone remote (the same as the keys on a keyboard).
         else if (line == "vol:up") Key(0xAF); else if (line == "vol:down") Key(0xAE); else if (line == "vol:mute") Key(0xAD);
+        // 0.30.0: mouse and keyboard from the phone remote.
+        else if (line.StartsWith("mm:") || line.StartsWith("mc:") || line.StartsWith("mw:") || line.StartsWith("kt:") || line.StartsWith("kk:")) { try { Input(line); } catch {} }
         else if (line == "quit") Environment.Exit(0);
       }
       Environment.Exit(0);
@@ -123,6 +167,12 @@ class PadWatch {
     try { this.proc.stdin.write(`vol:${kind}\n`); return true; } catch { return false; }
   }
 
+  // Mouse and keyboard lines for the helper; checked again here so nothing else gets through.
+  input(line) {
+    if (!this.proc || !/^(mm:-?\d{1,4}:-?\d{1,4}|mc:(l|r|m|d|ld|lu)|mw:-?\d{1,2}:-?\d{1,2}|kt:[A-Za-z0-9+/=]{1,1400}|kk:\d{1,3}(\+\d{1,3}){0,3})$/.test(line)) return false;
+    try { this.proc.stdin.write(`${line}\n`); return true; } catch { return false; }
+  }
+
   // Bring a window to the front (the overlay, opened from the controller).
   front(handle) { if (this.proc) { try { this.proc.stdin.write(`front:${handle}\n`); } catch {} } }
 
@@ -133,6 +183,7 @@ class PadWatch {
     this.mask = mask;
     const down = (n) => (mask & BITS[n]) && !(was & BITS[n]);
     // The Xbox button, or View + Menu together.
+    if (this.mode === 'none') { this.mask = mask; return; }
     if (this.mode !== 'combo' && down('guide')) { this.onGuide('guide'); return; }
     const both = (mask & BITS.view) && (mask & BITS.menu);
     if (this.mode !== 'guide' && both && !((was & BITS.view) && (was & BITS.menu))) { clearTimeout(this.timers.solo); delete this.timers.solo; this.onGuide('combo'); return; }

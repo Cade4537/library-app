@@ -272,6 +272,14 @@ function musicTick() {
   updateMusicPresence();
   updatePresence();
 }
+// The controller helper also does the phone remote's volume keys, mouse and keyboard, so with the
+// controller switched off it still runs (mode 'none') while the phone remote is on.
+function helperMode() {
+  const s = store.data.settings;
+  const pad = s.guidePad === undefined ? 'both' : s.guidePad;
+  return pad === 'off' && s.remoteEnabled ? 'none' : pad;
+}
+const VK = { enter: 13, backspace: 8, tab: 9, esc: 27, space: 32, left: 37, up: 38, right: 39, down: 40, delete: 46, home: 36, end: 35, pageup: 33, pagedown: 34, win: 91, ctrl: 17, alt: 18, shift: 16, f11: 122, f5: 116 };
 function configureVoice() {
   if (!discordVoice) return;
   const s = store.data.settings;
@@ -853,7 +861,7 @@ function applyStartup() {
     // Another app (a recorder, a GPU overlay) may already own the keys.
     if (!ok) { diag.log('guide-hotkey-taken', { key: gk }); setTimeout(() => sendTo('toast', { text: `${gk.replace(/Control/g, 'Ctrl')} is taken by another app. Pick another guide shortcut in Settings.`, kind: 'error' }), 8000); }
   }
-  const padMode = s.guidePad === undefined ? 'both' : s.guidePad;
+  const padMode = helperMode();
   if (padWatch && padWatch.mode !== padMode) padWatch.restart(padMode);
 }
 
@@ -913,6 +921,25 @@ function remoteApi() {
       };
     },
     mediaCommand(cmd) { if (media && ['toggle', 'next', 'prev'].includes(cmd)) media.command(cmd); },
+    // 0.30.0: mouse and keyboard, only when "Mouse and keyboard" is on for the phone remote.
+    inputOn: () => !!store.data.settings.remoteInput,
+    input(kind, q) {
+      if (!store.data.settings.remoteInput) return { ok: false, error: 'Mouse and keyboard are off. Turn them on in Crimson Vault, Settings, Phone remote.' };
+      if (!padWatch || !padWatch.proc) return { ok: false, error: 'The input helper is not running on the PC.' };
+      const n = (v, lim) => Math.max(-lim, Math.min(lim, Math.round(Number(v) || 0)));
+      let line = '';
+      if (kind === 'move') line = `mm:${n(q.x, 800)}:${n(q.y, 800)}`;
+      else if (kind === 'click') line = `mc:${['l', 'r', 'm', 'd', 'ld', 'lu'].includes(q.b) ? q.b : 'l'}`;
+      else if (kind === 'scroll') line = `mw:${n(q.v, 20)}:${n(q.h, 20)}`;
+      else if (kind === 'text') line = `kt:${Buffer.from(String(q.t || '').slice(0, 200), 'utf8').toString('base64')}`;
+      else if (kind === 'key') {
+        const parts = String(q.k || '').toLowerCase().split('+').slice(0, 4);
+        const codes = parts.map((p) => VK[p] || (/^[a-z0-9]$/.test(p) ? p.toUpperCase().charCodeAt(0) : 0));
+        if (!codes.length || codes.includes(0)) return { ok: false, error: 'Unknown key' };
+        line = `kk:${codes.join('+')}`;
+      }
+      return padWatch.input(line) ? { ok: true } : { ok: false, error: 'That did not go through.' };
+    },
     // 0.29.0: sound. SteelSeries Sonar's mixer when it runs, plus Windows volume keys either way.
     async sound() {
       let sonarState = null;
@@ -925,7 +952,7 @@ function remoteApi() {
         if (kind === 'volume') await sonar.setVolume(String(q.id), Math.max(0, Math.min(1, Number(q.v) || 0)), String(q.mix || ''), String(q.mode || ''));
         else if (kind === 'mute') await sonar.setMute(String(q.id), q.m === '1' || q.m === 'true', String(q.mix || ''), String(q.mode || ''));
         else if (kind === 'chatmix') await sonar.setChatMix(Math.max(-1, Math.min(1, Number(q.b) || 0)));
-        else if (kind === 'system') { if (!padWatch || !padWatch.volume(String(q.k))) return { ok: false, error: 'Windows volume needs the controller helper. Turn on "Controller opens the guide" in Settings.' }; }
+        else if (kind === 'system') { if (!padWatch || !padWatch.volume(String(q.k))) return { ok: false, error: 'The volume helper is not running on the PC. Restart Crimson Vault.' }; }
         else return { ok: false, error: 'Unknown' };
         return { ok: true };
       } catch (e) { return { ok: false, error: e.message }; }
@@ -943,7 +970,7 @@ async function remoteInfo() {
   } else if (!i.error) qrError = 'No home network found. Connect this PC to your Wi-Fi or router and try again.';
   let tsQr = null;
   if (i.tsUrl) { try { tsQr = await require('qrcode').toDataURL(i.tsUrl, { margin: 1, width: 240, color: { dark: '#0a0a0b', light: '#ffffff' } }); } catch {} }
-  return { ...i, qr, qrError, tsQr, enabled: !!store.data.settings.remoteEnabled };
+  return { ...i, qr, qrError, tsQr, enabled: !!store.data.settings.remoteEnabled, input: !!store.data.settings.remoteInput };
 }
 
 // Deals page data, cached for 6 hours. Price drops pop a Windows notification.
@@ -989,7 +1016,8 @@ function registerIpc() {
     return newsFor(appids);
   });
   ipcMain.handle('remote:info', () => remoteInfo());
-  ipcMain.handle('remote:set', async (_e, on) => { store.data.settings.remoteEnabled = !!on; store.changed(); if (on) remote.start(); else remote.stop(); return remoteInfo(); });
+  ipcMain.handle('remote:set', async (_e, on) => { store.data.settings.remoteEnabled = !!on; store.changed(); if (on) remote.start(); else remote.stop(); if (padWatch && padWatch.mode !== helperMode()) padWatch.restart(helperMode()); return remoteInfo(); });
+  ipcMain.handle('remote:input', async (_e, on) => { store.data.settings.remoteInput = !!on; store.changed(); return remoteInfo(); });
   ipcMain.handle('remote:newToken', async () => { remote.newToken(); return remoteInfo(); });
   ipcMain.handle('remote:tailscale', async (_e, on) => { store.data.settings.remoteTailscale = !!on; store.changed(); return remoteInfo(); });
   ipcMain.handle('app:applyStartup', () => applyStartup());
@@ -1468,7 +1496,7 @@ if (!app.requestSingleInstanceLock()) {
       onGuide: (src) => { if (mainInFront()) { if (src === 'guide') win.webContents.send('app:command', 'guide'); return; } guideHotkey(); },
       onInput: (name, repeat) => { if (overlay && !overlay.isDestroyed() && overlay.isVisible()) overlay.webContents.send('overlay:pad', name, repeat); },
     });
-    padWatch.start(store.data.settings.guidePad === undefined ? 'both' : store.data.settings.guidePad);
+    padWatch.start(helperMode());
     applyStartup();
     remote = new RemoteServer(store, remoteApi());
     if (store.data.settings.remoteEnabled) remote.start();

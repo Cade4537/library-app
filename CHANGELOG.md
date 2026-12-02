@@ -2,6 +2,11 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.29.0: sound from your phone
+
+- **Music & sound** on the phone remote. Under the player: a slider and mute button for every SteelSeries Sonar channel (Master, Game, Chat, Media, Aux, Mic), the chat mix slider, and in Streamer mode a switch between your mix and the stream mix. It refreshes every few seconds, but never while you are dragging a slider.
+- **Windows volume** up, down and mute buttons, which work like the volume keys on a keyboard and need no Sonar. They use the controller helper, so keep "Controller opens the guide" on in Settings.
+
 ## What's new in 0.28.0: the phone remote, anywhere, with music
 
 - **Music on your phone.** A new Music tab shows what your PC is playing (Apple Music, Spotify or a browser) with the cover, a progress bar, and previous, play or pause, and next. The Library tab gets a mini player with play and skip at the top.
