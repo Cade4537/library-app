@@ -219,11 +219,9 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.30.0: mouse and keyboard from your phone
+## What's new in 0.30.1: covers on your phone
 
-- The phone remote has a **Mouse** tab: a trackpad (drag to move, tap to click, two fingers to scroll or tap for right click, hold then drag to select or move things), Left and Right click buttons and a speed slider.
-- A keyboard box that types on your PC as you type, plus keys for Enter, Backspace, Esc, Tab, Start, arrows, Alt+Tab, Copy, Paste, F11, Alt+F4 and Show desktop.
-- Off by default. Turn on **Mouse and keyboard** under Phone remote in Settings. It works with the controller guide switched off too.
+- The phone remote's Music tab and mini player now show the cover for every song. Songs whose player gives no cover (Crimson Vault looks those up on iTunes) only showed the title before. The PC downloads that cover and hands it to the phone, so your phone never contacts Apple itself.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

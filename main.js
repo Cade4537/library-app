@@ -274,6 +274,19 @@ function musicTick() {
 }
 // The controller helper also does the phone remote's volume keys, mouse and keyboard, so with the
 // controller switched off it still runs (mode 'none') while the phone remote is on.
+// Phone remote covers from iTunes: downloaded once on the PC, last 20 kept.
+const phoneArtCache = new Map();
+async function phoneArt(url) {
+  if (phoneArtCache.has(url)) return phoneArtCache.get(url);
+  let out = null;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    const type = String(r.headers.get('content-type') || '');
+    if (r.ok && /^image\/(jpeg|png)/.test(type)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length < 3e6) out = `data:${type.split(';')[0]};base64,${b.toString('base64')}`; }
+  } catch {}
+  if (out) { phoneArtCache.set(url, out); while (phoneArtCache.size > 20) phoneArtCache.delete(phoneArtCache.keys().next().value); }
+  return out;
+}
 function helperMode() {
   const s = store.data.settings;
   const pad = s.guidePad === undefined ? 'both' : s.guidePad;
@@ -908,10 +921,13 @@ function remoteApi() {
     drives: () => getDrives().catch(() => []),
     async status() { return { running: [...(playtime ? playtime.running : [])] }; },
     // 0.28.0: the song playing on the PC. The cover only travels when it changed (k is the phone's).
-    media(k) {
+    async media(k) {
       const st = media && media.state;
       if (!st || !st.active) return { active: false };
-      const art = st.art || '';
+      let art = st.art || '';
+      // When the player gives no cover, Crimson Vault finds one on Apple's iTunes artwork server. The PC
+      // downloads it and passes it on as a picture, so the phone never contacts Apple itself.
+      if (/^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//i.test(art)) art = (await phoneArt(art)) || '';
       const key = art ? `${art.length}:${art.slice(-24)}` : '';
       const pos = Math.max(0, Number(st.posExact != null ? st.posExact : st.pos) || 0);
       return {

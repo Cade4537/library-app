@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.30.1': ['Phone remote: song covers now show for every song, including ones whose cover Crimson Vault looks up because the player gives none'],
   '0.30.0': ['Phone remote: a Mouse tab with a trackpad (tap to click, two fingers to scroll or right click, hold then drag to select) and a keyboard that types on your PC, plus keys like Enter, Esc, arrows, Alt+Tab, Copy and Paste', 'Off by default: turn on Mouse and keyboard under Phone remote in Settings'],
   '0.29.0': ['Phone remote: the Music tab is now Music & sound, with a slider and mute for every SteelSeries Sonar channel, chat mix, and Windows volume up, down and mute'],
   '0.28.0': ['Phone remote: a Music tab with the cover, progress, play, pause, next and previous, plus a mini player with skip on the Library tab', 'Phone remote away from home: turn on Tailscale in Settings to use it on mobile data, with its own QR code'],

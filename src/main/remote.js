@@ -161,7 +161,7 @@ class RemoteServer {
     if (url.pathname === '/api/drives' && req.method === 'GET') return this.send(res, 200, await this.api.drives());
     if (url.pathname === '/api/status' && req.method === 'GET') return this.send(res, 200, await this.api.status());
     // Music: what is playing, and play, pause and skip.
-    if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? this.api.media(url.searchParams.get('k') || '') : { active: false });
+    if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? await this.api.media(url.searchParams.get('k') || '') : { active: false });
     const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
     if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
     // Mouse and keyboard.

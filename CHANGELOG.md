@@ -2,6 +2,12 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.30.0: mouse and keyboard from your phone
+
+- The phone remote has a **Mouse** tab: a trackpad (drag to move, tap to click, two fingers to scroll or tap for right click, hold then drag to select or move things), Left and Right click buttons and a speed slider.
+- A keyboard box that types on your PC as you type, plus keys for Enter, Backspace, Esc, Tab, Start, arrows, Alt+Tab, Copy, Paste, F11, Alt+F4 and Show desktop.
+- Off by default. Turn on **Mouse and keyboard** under Phone remote in Settings. It works with the controller guide switched off too.
+
 ## What's new in 0.29.0: sound from your phone
 
 - **Music & sound** on the phone remote. Under the player: a slider and mute button for every SteelSeries Sonar channel (Master, Game, Chat, Media, Aux, Mic), the chat mix slider, and in Streamer mode a switch between your mix and the stream mix. It refreshes every few seconds, but never while you are dragging a slider.
