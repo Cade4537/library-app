@@ -219,10 +219,10 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.27.0: Save and Clear always in view
+## What's new in 0.28.0: the phone remote, anywhere, with music
 
-- **Settings:** the Save bar is pinned to the bottom of the window, so Save and Undo changes are always in reach no matter how far you scroll. The moment you change something it pops up and lights up, Discord style, with "You have unsaved changes". Ctrl+S still saves, and leaving Settings still saves for you.
-- **Alerts in the guide:** the alert count and **Clear all** (or Clear for the filter you picked) are pinned at the top of the list instead of below it.
+- **Music on your phone.** A new Music tab shows what your PC is playing (Apple Music, Spotify or a browser) with the cover, a progress bar, and previous, play or pause, and next. The Library tab gets a mini player with play and skip at the top.
+- **Away from home.** Settings, Phone remote, **Away from home (Tailscale)** lets the remote work on mobile data or any network. Install Tailscale (free) on the PC and your phone, sign in to the same account on both, turn the switch on, and scan the second QR code. Only your own signed in devices can reach it, the pairing code is still required, and nothing is opened to the open internet or your router.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

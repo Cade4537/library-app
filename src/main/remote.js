@@ -43,6 +43,22 @@ function lanAddresses() {
   }
   return out.sort((x, y) => y.score - x.score).map((x) => x.ip);
 }
+// 0.28.0: Tailscale, a free private network that links your own devices anywhere (phone on mobile
+// data, at a friend's). Its addresses (100.64.0.0/10 and fd7a:115c:a1e0::/48) can only be reached by
+// devices signed in to your Tailscale account, so the remote stays private, just not tied to Wi-Fi.
+// Off unless you turn it on. Nothing is ever opened to the open internet.
+function isTailscale(ip) {
+  const v = String(ip || '').replace(/^::ffff:/, '').toLowerCase();
+  const m = /^100\.(\d{1,3})\./.exec(v);
+  if (m) { const b = +m[1]; return b >= 64 && b <= 127; }
+  return /^fd7a:115c:a1e0:/.test(v);
+}
+function tailscaleAddress() {
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const a of list || []) if ((a.family === 'IPv4' || a.family === 4) && isTailscale(a.address)) return a.address;
+  }
+  return null;
+}
 function isPrivate(ip) {
   const v = String(ip || '').replace(/^::ffff:/, '');
   return /^10\./.test(v) || /^192\.168\./.test(v) || /^172\.(1[6-9]|2\d|3[01])\./.test(v) || v === '127.0.0.1' || v === '::1' || /^169\.254\./.test(v);
@@ -65,7 +81,11 @@ class RemoteServer {
 
   info() {
     const ips = lanAddresses();
-    return { on: !!this.server, port: PORT, ips, url: ips.length ? `http://${ips[0]}:${PORT}/?t=${this.token}` : null, error: this.error };
+    const ts = this.store.data.settings.remoteTailscale ? tailscaleAddress() : null;
+    return {
+      on: !!this.server, port: PORT, ips, url: ips.length ? `http://${ips[0]}:${PORT}/?t=${this.token}` : null, error: this.error,
+      tailscale: !!this.store.data.settings.remoteTailscale, tsIp: ts, tsUrl: ts ? `http://${ts}:${PORT}/?t=${this.token}` : null,
+    };
   }
 
   newToken() { this.store.data.settings.remoteToken = crypto.randomBytes(18).toString('base64url'); this.store.changed(); return this.info(); }
@@ -112,7 +132,8 @@ class RemoteServer {
 
   async handle(req, res) {
     const ip = String(req.socket.remoteAddress || '');
-    if (!isPrivate(ip)) return this.send(res, 403, { error: 'Only your home network can use this.' });
+    const viaTs = isTailscale(ip) && !!this.store.data.settings.remoteTailscale;
+    if (!isPrivate(ip) && !viaTs) return this.send(res, 403, { error: 'Only your home network (or your Tailscale, if turned on) can use this.' });
     if (!hostOk(req.headers.host)) return this.send(res, 403, { error: 'Open this with the address shown in Crimson Vault.' });
     // Too many wrong codes from one device: wait 10 minutes.
     const f = fails.get(ip);
@@ -139,6 +160,10 @@ class RemoteServer {
     if (url.pathname === '/api/library' && req.method === 'GET') return this.send(res, 200, await this.api.library());
     if (url.pathname === '/api/drives' && req.method === 'GET') return this.send(res, 200, await this.api.drives());
     if (url.pathname === '/api/status' && req.method === 'GET') return this.send(res, 200, await this.api.status());
+    // Music: what is playing, and play, pause and skip.
+    if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? this.api.media(url.searchParams.get('k') || '') : { active: false });
+    const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
+    if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
     const m = url.pathname.match(/^\/api\/(launch|install|uninstall)\/(.+)$/);
     if (m && req.method === 'POST') {
       const id = decodeURIComponent(m[2]);
@@ -191,9 +216,21 @@ main{padding:6px 16px 90px}
 .toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));background:#1d1d21;border:1px solid var(--line);border-left:3px solid var(--a);padding:12px 14px;border-radius:12px;opacity:0;transform:translateY(20px);transition:.25s;z-index:30}
 .toast.on{opacity:1;transform:none}.empty{color:var(--m);text-align:center;padding:40px 10px}
 h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--m);margin:18px 0 8px}
+.mini{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:12px;background:var(--p);border:1px solid var(--line);margin-bottom:12px}
+.mini img,.mini .na{width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none;background:var(--p2)}
+.mini .tx{flex:1;min-width:0}.mini .tx div:first-child{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .tx div+div{color:var(--m);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--p2);color:var(--t);display:grid;place-items:center}
+.ic svg{width:20px;height:20px;fill:currentColor}.ic.big{width:72px;height:72px;background:#fff;color:#000}.ic.big svg{width:30px;height:30px}
+.player{display:grid;gap:18px;justify-items:center;text-align:center;padding-top:10px}
+.cover{width:min(78vw,340px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--p2);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.ptitle{font-size:21px;font-weight:800;max-width:90vw}.partist{color:var(--m);margin-top:4px}
+.prog{width:min(84vw,360px);height:5px;border-radius:3px;background:var(--p2);overflow:hidden}.prog span{display:block;height:100%;background:var(--a)}
+.times{width:min(84vw,360px);display:flex;justify-content:space-between;color:var(--m);font-size:12px;margin-top:-12px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;gap:22px}
 </style></head><body>
 <header><div class="brand"><span class="gem"></span>Crimson Vault</div>
-<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="sto">Storage</button></div>
+<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music</button><button data-tab="sto">Storage</button></div>
 <div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off"></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
 </header>
@@ -201,7 +238,16 @@ h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--m);m
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
 <script>
-let lib=[],tab='lib',filter='installed',q='',status={};
+let lib=[],tab='lib',filter='installed',q='',status={},mus={active:false},artKey='',artSrc='';
+const IC={prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
+const mmss=(s)=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+async function loadMusic(){try{const r=await api('/api/media?k='+encodeURIComponent(artKey));if(r.art){artSrc=r.art;artKey=r.artKey}else if(!r.artKey){artSrc='';artKey=''}mus=r;mus.at=Date.now()}catch(e){mus={active:false}}}
+async function cmd(c){await fetch('/api/media/'+c,{method:'POST'});if(c==='toggle'&&mus.active){mus.playing=!mus.playing;render()}setTimeout(async()=>{await loadMusic();render()},c==='toggle'?400:900)}
+function miniHtml(){if(!mus.active)return'';return'<div class="mini">'+(artSrc?'<img src="'+artSrc+'">':'<div class="na"></div>')+'<div class="tx"><div>'+esc(mus.title)+'</div><div>'+esc(mus.artist)+'</div></div><button class="ic" data-c="toggle" aria-label="'+(mus.playing?'Pause':'Play')+'">'+(mus.playing?IC.pause:IC.play)+'</button><button class="ic" data-c="next" aria-label="Next song">'+IC.next+'</button></div>'}
+function renderMusic(){if(!mus.active){$('#main').innerHTML='<div class="empty">Nothing is playing on your PC.<br>Start a song in Apple Music, Spotify or your browser.</div>';return}
+ const pos=mus.playing?Math.min(mus.dur||1e9,(mus.pos||0)+(Date.now()-mus.at)/1000):(mus.pos||0);
+ $('#main').innerHTML='<div class="player"><div class="cover">'+(artSrc?'<img src="'+artSrc+'">':'')+'</div><div><div class="ptitle">'+esc(mus.title)+'</div><div class="partist">'+esc([mus.artist,mus.album].filter(Boolean).join(' · '))+'</div></div>'+(mus.dur?'<div class="prog"><span style="width:'+Math.min(100,pos/mus.dur*100)+'%"></span></div><div class="times"><span>'+mmss(pos)+'</span><span>'+mmss(mus.dur)+'</span></div>':'')+'<div class="ctl"><button class="ic" data-c="prev" aria-label="Previous song">'+IC.prev+'</button><button class="ic big" data-c="toggle" aria-label="'+(mus.playing?'Pause':'Play')+'">'+(mus.playing?IC.pause:IC.play)+'</button><button class="ic" data-c="next" aria-label="Next song">'+IC.next+'</button></div></div>';wire()}
+function wire(){document.querySelectorAll('[data-c]').forEach((b)=>b.onclick=()=>cmd(b.dataset.c))}
 const $=(s)=>document.querySelector(s);
 const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtB=(n)=>{if(!n)return'';const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(n<10&&i>2?1:0)+' '+u[i]};
@@ -209,7 +255,7 @@ const hrs=(m)=>!m?'':m<60?m+' min':(m/60).toFixed(m<600?1:0)+' hrs';
 const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
 const api=async(p,m='GET')=>{const r=await fetch(p,{method:m});if(r.status===401){location.reload();throw 0}return r.json()};
 const art=(it)=>it.cover?'<img loading="lazy" src="/cover/'+encodeURIComponent(it.id)+'">':'<div class="ini">'+esc((it.name.match(/[A-Za-z0-9]/)||['?'])[0])+'</div>';
-async function load(){lib=await api('/api/library');status=await api('/api/status');render()}
+async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();render()}
 function list(){let l=lib.filter((it)=>!it.hidden);
  if(filter==='installed')l=l.filter((it)=>it.installed&&it.kind==='game');
  else if(filter==='owned')l=l.filter((it)=>!it.installed&&it.owned&&it.kind==='game');
@@ -220,9 +266,10 @@ function list(){let l=lib.filter((it)=>!it.hidden);
  if(filter!=='recent')l.sort((a,b)=>a.name.localeCompare(b.name));return l}
 function render(){$('#libBar').style.display=tab==='lib'?'':'none';
  if(tab==='sto')return renderStorage();
+ if(tab==='mus')return renderMusic();
  const l=list();const run=lib.find((it)=>it.running);
- $('#main').innerHTML=(run?'<div class="now"><b>Playing now</b> '+esc(run.name)+'</div>':'')+(l.length?'<div class="grid">'+l.map((it)=>'<button class="card'+(!it.installed&&it.owned?' ni':'')+'" data-id="'+esc(it.id)+'"><div class="art">'+art(it)+(it.running?'<span class="tag run">Playing</span>':!it.installed&&it.owned?'<span class="tag">Not installed</span>':'')+'</div><div class="name">'+esc(it.name)+'</div></button>').join('')+'</div>':'<div class="empty">Nothing here</div>');
- document.querySelectorAll('.card').forEach((c)=>c.onclick=()=>openSheet(c.dataset.id))}
+ $('#main').innerHTML=miniHtml()+(run?'<div class="now"><b>Playing now</b> '+esc(run.name)+'</div>':'')+(l.length?'<div class="grid">'+l.map((it)=>'<button class="card'+(!it.installed&&it.owned?' ni':'')+'" data-id="'+esc(it.id)+'"><div class="art">'+art(it)+(it.running?'<span class="tag run">Playing</span>':!it.installed&&it.owned?'<span class="tag">Not installed</span>':'')+'</div><div class="name">'+esc(it.name)+'</div></button>').join('')+'</div>':'<div class="empty">Nothing here</div>');
+ document.querySelectorAll('.card').forEach((c)=>c.onclick=()=>openSheet(c.dataset.id));wire()}
 function openSheet(id){const it=lib.find((x)=>x.id===id);if(!it)return;
  const ni=!it.installed&&it.owned;
  $('#sheetIn').innerHTML='<div class="sh-top"><div class="sh-art"><div class="art">'+art(it)+'</div></div><div><div class="sh-name">'+esc(it.name)+'</div><div class="sh-sub">'+esc([it.sourceName,hrs(it.minutes),it.size?fmtB(it.size):''].filter(Boolean).join(' · '))+'</div></div></div><div class="btns">'+
@@ -242,6 +289,9 @@ document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=()=>{tab=b.data
 document.querySelectorAll('#seg button').forEach((b)=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('#seg button').forEach((x)=>x.classList.toggle('on',x===b));render()});
 $('#q').oninput=(e)=>{q=e.target.value.trim();render()};$('#sheet').onclick=(e)=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 load();setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
+// Music refreshes quickly while you look at it; the progress bar moves in between.
+setInterval(async()=>{if(document.visibilityState!=='visible')return;if(tab==='mus'){await loadMusic();render()}else if(tab==='lib'){const was=mus.title+mus.playing;await loadMusic();if(was!==mus.title+mus.playing)render()}},3000);
+setInterval(()=>{if(tab==='mus'&&mus.playing&&document.visibilityState==='visible'){const s=document.querySelector('.prog span'),t=document.querySelector('.times span');if(s&&mus.dur){const p=Math.min(mus.dur,(mus.pos||0)+(Date.now()-mus.at)/1000);s.style.width=Math.min(100,p/mus.dur*100)+'%';if(t)t.textContent=mmss(p)}}},1000);
 </script></body></html>`;
 
-module.exports = { RemoteServer, lanAddresses, PORT };
+module.exports = { RemoteServer, lanAddresses, tailscaleAddress, isTailscale, PORT };

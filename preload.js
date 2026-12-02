@@ -76,6 +76,7 @@ contextBridge.exposeInMainWorld('library', {
   remoteInfo: call('remote:info'),
   remoteSet: call('remote:set'),
   remoteNewToken: call('remote:newToken'),
+  remoteTailscale: call('remote:tailscale'),
   applyStartup: call('app:applyStartup'),
   pickExe: call('app:pickExe'),
   openUrl: call('app:openUrl'),

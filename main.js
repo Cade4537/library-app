@@ -899,6 +899,20 @@ function remoteApi() {
     },
     drives: () => getDrives().catch(() => []),
     async status() { return { running: [...(playtime ? playtime.running : [])] }; },
+    // 0.28.0: the song playing on the PC. The cover only travels when it changed (k is the phone's).
+    media(k) {
+      const st = media && media.state;
+      if (!st || !st.active) return { active: false };
+      const art = st.art || '';
+      const key = art ? `${art.length}:${art.slice(-24)}` : '';
+      const pos = Math.max(0, Number(st.posExact != null ? st.posExact : st.pos) || 0);
+      return {
+        active: true, title: st.title || '', artist: String(st.artist || '').split(/\s+—\s+/)[0], album: st.album || String(st.artist || '').split(/\s+—\s+/)[1] || '',
+        playing: st.status === 'Playing', pos, dur: Number(st.dur) || 0, app: st.app || '',
+        artKey: key, art: key && key !== k && /^data:image\/(png|jpe?g|bmp|gif);base64,/.test(art) ? art : undefined,
+      };
+    },
+    mediaCommand(cmd) { if (media && ['toggle', 'next', 'prev'].includes(cmd)) media.command(cmd); },
   };
 }
 
@@ -910,7 +924,9 @@ async function remoteInfo() {
     try { qr = await require('qrcode').toDataURL(i.url, { margin: 1, width: 240, color: { dark: '#0a0a0b', light: '#ffffff' } }); }
     catch (e) { qrError = /Cannot find module/.test(e.message) ? 'The QR code part is missing. Close Crimson Vault, run npm install in the app folder, then start it again. You can still type the link below into your phone.' : 'Could not make the QR code. Type the link below into your phone instead.'; }
   } else if (!i.error) qrError = 'No home network found. Connect this PC to your Wi-Fi or router and try again.';
-  return { ...i, qr, qrError, enabled: !!store.data.settings.remoteEnabled };
+  let tsQr = null;
+  if (i.tsUrl) { try { tsQr = await require('qrcode').toDataURL(i.tsUrl, { margin: 1, width: 240, color: { dark: '#0a0a0b', light: '#ffffff' } }); } catch {} }
+  return { ...i, qr, qrError, tsQr, enabled: !!store.data.settings.remoteEnabled };
 }
 
 // Deals page data, cached for 6 hours. Price drops pop a Windows notification.
@@ -958,6 +974,7 @@ function registerIpc() {
   ipcMain.handle('remote:info', () => remoteInfo());
   ipcMain.handle('remote:set', async (_e, on) => { store.data.settings.remoteEnabled = !!on; store.changed(); if (on) remote.start(); else remote.stop(); return remoteInfo(); });
   ipcMain.handle('remote:newToken', async () => { remote.newToken(); return remoteInfo(); });
+  ipcMain.handle('remote:tailscale', async (_e, on) => { store.data.settings.remoteTailscale = !!on; store.changed(); return remoteInfo(); });
   ipcMain.handle('app:applyStartup', () => applyStartup());
   // Power menu on Home. The renderer asks first; restart and shut down wait a few seconds.
   ipcMain.handle('app:power', async (_e, action) => {

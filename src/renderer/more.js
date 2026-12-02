@@ -496,7 +496,7 @@ function moreSettingsSections(s, state) {
   drawPad();
   // Phone remote
   const qr = h('div', { class: 'qr-box' });
-  const remoteToggle = toggleRow('Phone remote', 'Browse your library, start games, install and uninstall from your phone on the same Wi-Fi', !!s.remoteEnabled, async (v) => { drawRemote(await api.remoteSet(v)); });
+  const remoteToggle = toggleRow('Phone remote', 'Browse your library, start, install and uninstall games, and control your music from your phone', !!s.remoteEnabled, async (v) => { drawBoth(await api.remoteSet(v)); });
   const drawRemote = (info) => {
     if (!info || !info.enabled) { fillEl(qr, h('div', { class: 'help' }, 'Turn on to pair your phone. Windows may ask to allow Crimson Vault on private networks: click Allow.')); return; }
     if (!info.url) { fillEl(qr, h('div', { class: 'note err', style: { margin: 0 } }, info.error || info.qrError || 'No home network found.')); return; }
@@ -509,9 +509,28 @@ function moreSettingsSections(s, state) {
         info.qr ? null : h('button', { class: 'btn', style: { justifySelf: 'start' }, onclick: () => { api.copyText(info.url); showToast('Pairing link copied'); } }, 'Copy pairing link'),
         others.length ? h('div', { class: 'help' }, `Phone can't connect? This PC also has ${others.join(', ')}. Swap it into the link if that is your Wi-Fi.`) : null,
         info.error ? h('div', { class: 'note err', style: { margin: 0 } }, info.error) : null,
-        h('button', { class: 'link-btn', onclick: async () => { if (await confirmBox('Make a new pairing code?', 'Phones paired before will need to scan the new code.', 'New code')) drawRemote(await api.remoteNewToken()); } }, 'Unpair all phones (new code)')));
+        h('button', { class: 'link-btn', onclick: async () => { if (await confirmBox('Make a new pairing code?', 'Phones paired before will need to scan the new code.', 'New code')) drawBoth(await api.remoteNewToken()); } }, 'Unpair all phones (new code)')));
   };
-  api.remoteInfo().then(drawRemote).catch(() => {});
+  // 0.28.0: away from home, through Tailscale (a free private network for your own devices).
+  const ts = h('div', { class: 'qr-box ts-box' });
+  let tsOn = !!s.remoteTailscale;
+  const drawTs = (info) => {
+    if (!info || !info.enabled) { fillEl(ts); return; }
+    if (!info.tailscale) { fillEl(ts, h('div', { class: 'help' }, 'To use the remote on mobile data or away from home, install Tailscale (free) on this PC and your phone, sign in to the same account on both, then turn this on. Only your own signed in devices can reach it; nothing is opened to the internet.')); return; }
+    if (!info.tsIp) { fillEl(ts, h('div', { class: 'note err', style: { margin: 0 } }, 'Tailscale is not running on this PC. Install it from tailscale.com, sign in, and come back. This updates by itself.')); return; }
+    fillEl(ts,
+      info.tsQr ? h('img', { src: info.tsQr, alt: 'QR code to pair your phone through Tailscale', class: 'qr-img' }) : null,
+      h('div', { class: 'qr-side' },
+        h('div', { class: 'help' }, 'Scan this one with Tailscale on and connected on your phone. It works on Wi-Fi and mobile data. Add it to your home screen as a second shortcut.'),
+        h('code', { class: 'qr-url' }, info.tsUrl.replace(/\?t=.*/, '')),
+        h('button', { class: 'btn', style: { justifySelf: 'start' }, onclick: () => { api.copyText(info.tsUrl); showToast('Tailscale pairing link copied'); } }, 'Copy pairing link')));
+  };
+  const tsToggle = toggleRow('Away from home (Tailscale)', 'Lets the remote work on mobile data and other networks through your own Tailscale network', !!s.remoteTailscale, async (v) => { tsOn = v; drawBoth(await api.remoteTailscale(v)); });
+  const drawRemoteBase = drawRemote;
+  const drawBoth = (info) => { drawRemoteBase(info); drawTs(info); tsToggle.hidden = !(info && info.enabled); };
+  api.remoteInfo().then(drawBoth).catch(() => {});
+  // Tailscale can come up after Settings opens.
+  const tsPoll = setInterval(() => { if (!ts.isConnected) { clearInterval(tsPoll); return; } if (tsOn) api.remoteInfo().then(drawTs).catch(() => {}); }, 8000);
   return [
     h('div', { class: 'section-label' }, 'App'),
     h('div', { class: 'field' }, toggleRow('Keep running in the tray', 'Closing the window keeps Crimson Vault in the tray, so tracking and alerts keep working', state.closeToTray, (v) => { state.closeToTray = v; })),
@@ -528,6 +547,7 @@ function moreSettingsSections(s, state) {
     h('div', { class: 'field' }, toggleRow('News on Home', 'The latest Steam news from your 3 most played games', prefs.get('showNews', true), (v) => { prefs.set('showNews', v); newsKey = ''; })),
     h('div', { class: 'section-label' }, 'Phone remote'),
     h('div', { class: 'field' }, remoteToggle, qr),
+    h('div', { class: 'field' }, tsToggle, ts),
     ...qolSettings(s),
     ...(typeof plusSettings === 'function' ? plusSettings() : []),
     ...healthSection(),

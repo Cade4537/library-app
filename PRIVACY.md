@@ -64,6 +64,10 @@ Links you click (store pages, guides, watch sites) open in your normal browser.
 
 Off by default. When you turn it on, it only answers devices on your home network (private addresses), needs the pairing code from the QR code, and blocks a device after too many wrong tries. **Unpair all phones** makes a new code. It never opens to the internet.
 
+**Away from home (Tailscale)** is a second switch, also off by default. When on, the remote also answers Tailscale addresses, which only devices signed in to your own Tailscale account can reach. The pairing code is still required. Crimson Vault does not set up Tailscale, open ports on your router, or expose anything to the open internet.
+
+The remote can show the song playing on your PC and send play, pause, next and previous. That information goes only to your paired phone.
+
 ## Children
 
 Crimson Vault does not collect anything from anyone, so it collects nothing from children either. The services above have their own age rules.
