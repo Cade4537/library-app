@@ -1583,14 +1583,14 @@ function buildSettingsPage() {
   let tvOnStart = !!s.tvOnStart;
   const app = {};
   const appSections = moreSettingsSections(s, app);
-  const dcId = h('input', { class: 'text-input', value: s.discordClientId || '', placeholder: 'Application ID, like 1234567890123456789', spellcheck: 'false' });
+  const dcId = h('input', { class: 'text-input', value: s.discordClientId || '', placeholder: 'Built in. Paste your own only to use a different one', spellcheck: 'false' });
   const dcTest = h('button', { class: 'btn', onclick: async () => {
     await api.updateSettings({ discordClientId: dcId.value.trim() });
     const r = await api.discordTestPresence();
-    showToast(r.ok ? 'Sent a test status. Check your Discord profile in a few seconds.' : 'Paste a valid Application ID first.', r.ok ? 'info' : 'error');
+    showToast(r.ok ? 'Sent a test status. Check your Discord profile in a few seconds.' : 'That Application ID did not work. Clear the box to use the built in one.', r.ok ? 'info' : 'error');
   } }, 'Test');
-  const dcMusicId = h('input', { class: 'text-input', value: s.discordMusicClientId || '', placeholder: 'A second Application ID, only for music', spellcheck: 'false' });
-  const dcAnimeId = h('input', { class: 'text-input', value: s.discordAnimeClientId || '', placeholder: 'Optional third Application ID, only for anime', spellcheck: 'false' });
+  const dcMusicId = h('input', { class: 'text-input', value: s.discordMusicClientId || '', placeholder: 'Built in. Paste your own only to use a different one', spellcheck: 'false' });
+  const dcAnimeId = h('input', { class: 'text-input', value: s.discordAnimeClientId || '', placeholder: 'Built in. Paste your own only to use a different one', spellcheck: 'false' });
   let discordAnime = s.discordAnime !== false;
   let discordRecent = s.discordRecent !== false;
   const dcSecret = h('input', { class: 'text-input', type: 'password', value: '', placeholder: s.hasDiscordSecret ? 'Saved. Paste again only to replace it' : 'Client secret, from the same application page', spellcheck: 'false', autocomplete: 'off' });
@@ -1773,7 +1773,7 @@ function buildSettingsPage() {
         toggleRow('Show what I play', null, discordPresence, (v) => { discordPresence = v; }),
         toggleRow('Show when browsing the library', 'Shows the page you are on (deals, stats, the Arcade) when no game is running', discordBrowsing, (v) => { discordBrowsing = v; }),
         toggleRow('Get Crimson Vault button', 'Others see a button on your status that opens this project', discordButton, (v) => { discordButton = v; }),
-        h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', {}, 'Music on Discord'), dcMusicSeg, h('div', { class: 'help' }, 'Like Spotify: the song shows as "Listening to", with the album art and a progress bar, separately from the game you are playing. Needs its own second Application ID below (its name there is what Discord shows after "Listening to", so call it something like Music).')),
+        h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', {}, 'Music on Discord'), dcMusicSeg, h('div', { class: 'help' }, 'Like Spotify: the song shows as "Listening to", with the album art and a progress bar, separately from the game you are playing. Works out of the box; the Application ID below is only to use your own.')),
         h('div', { class: 'field' }, h('label', {}, 'Music Application ID'), dcMusicId),
         toggleRow('Anime you watch in your browser', 'When one of your watch sites (Anime page, Watch sites) plays in a browser, Discord shows the show and episode as Watching, with its AniList cover. The last 3 episodes are saved.', discordAnime, (v) => { discordAnime = v; }),
         h('div', { class: 'field' }, h('label', {}, 'Anime Application ID (optional)'), dcAnimeId,

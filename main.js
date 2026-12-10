@@ -95,7 +95,7 @@ const rpc = new DiscordRpc();
 const rpcMusic = new DiscordRpc();
 const rpcAnime = new DiscordRpc();
 let animeWatch = null;
-const DISCORD_ANIME_APP_ID = '';
+const DISCORD_ANIME_APP_ID = '1577115360526733516';
 let discordVoice = null;
 let voiceState = { setup: 'off', connected: false, authed: false, channel: null, users: [] };
 const runningSince = new Map();
@@ -104,9 +104,9 @@ const REPO_URL = 'https://github.com/Cade4537/library-app';
 // Discord Application IDs (discord.com/developers/applications, New Application; the app's NAME there
 // is what Discord shows after "Playing" or "Listening to"). One app covers playing, the Arcade, Xbox
 // and browsing; a second app is only for music, so the song can show on your profile at the same
-// time as a game, the way Spotify does. Paste the IDs here, or in Settings, Connections.
-const DISCORD_APP_ID = '';
-const DISCORD_MUSIC_APP_ID = '';
+// time as a game, the way Spotify does. A third is for anime. An ID in Settings, Connections overrides these.
+const DISCORD_APP_ID = '1570574033529872536';
+const DISCORD_MUSIC_APP_ID = '1570581470714662983';
 
 // Shows the game you are playing on Discord (when Rich Presence is set up in Settings).
 // Runs a game's "after playing" actions once it has been seen running and then closes.

@@ -2,6 +2,10 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.30.1: covers on your phone
+
+- The phone remote's Music tab and mini player now show the cover for every song. Songs whose player gives no cover (Crimson Vault looks those up on iTunes) only showed the title before. The PC downloads that cover and hands it to the phone, so your phone never contacts Apple itself.
+
 ## What's new in 0.30.0: mouse and keyboard from your phone
 
 - The phone remote has a **Mouse** tab: a trackpad (drag to move, tap to click, two fingers to scroll or tap for right click, hold then drag to select or move things), Left and Right click buttons and a speed slider.
