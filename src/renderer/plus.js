@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.30.3': ['Ubisoft hours: a failed read now waits a day before trying again (it used to retry on every library rescan), and a Ubisoft sign out stops it until you sign in again'],
   '0.30.2': ['Discord works out of the box: games, music and anime now have built in Application IDs, so there is nothing to paste. Your own ID in Settings still takes over if you set one'],
   '0.30.1': ['Phone remote: song covers now show for every song, including ones whose cover Crimson Vault looks up because the player gives none'],
   '0.30.0': ['Phone remote: a Mouse tab with a trackpad (tap to click, two fingers to scroll or right click, hold then drag to select) and a keyboard that types on your PC, plus keys like Enter, Esc, arrows, Alt+Tab, Copy and Paste', 'Off by default: turn on Mouse and keyboard under Phone remote in Settings'],

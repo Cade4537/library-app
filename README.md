@@ -219,9 +219,9 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.30.2: Discord out of the box
+## What's new in 0.30.3: gentler Ubisoft hours
 
-- Rich Presence for games, music and anime now has built in Discord Application IDs, so it works without creating a Discord application. An ID you paste in Settings, Discord still takes over.
+- If reading your Ubisoft games activity page fails, Crimson Vault now waits a day before trying again on its own. Before, it retried on every library rescan, which could load the page many times an hour. If Ubisoft signs you out, it stops until you sign in again in Settings.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

@@ -2,6 +2,10 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.30.2: Discord out of the box
+
+- Rich Presence for games, music and anime now has built in Discord Application IDs, so it works without creating a Discord application. An ID you paste in Settings, Discord still takes over.
+
 ## What's new in 0.30.1: covers on your phone
 
 - The phone remote's Music tab and mini player now show the cover for every song. Songs whose player gives no cover (Crimson Vault looks those up on iTunes) only showed the title before. The PC downloads that cover and hands it to the phone, so your phone never contacts Apple itself.

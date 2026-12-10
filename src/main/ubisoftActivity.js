@@ -8,6 +8,7 @@ const { normName, similarity } = require('./util');
 const PARTITION = 'persist:ubisoft';
 const PAGE = 'https://www.ubisoft.com/en-us/account/games-activity';
 const SIX_HOURS = 6 * 3600 * 1000;
+const DAY = 24 * 3600 * 1000;
 
 // Reads the page's text, pressing "See more" until every game shows. Runs inside the page.
 const READ_PAGE = `(async () => {
@@ -95,6 +96,8 @@ class UbisoftActivity {
 
   async signOut() {
     this.store.data.settings.ubisoftActivity = false;
+    this.store.data.settings.ubisoftActivityStopped = false;
+    this.store.data.settings.ubisoftActivityFailAt = 0;
     await session.fromPartition(PARTITION).clearStorageData();
   }
 
@@ -103,19 +106,28 @@ class UbisoftActivity {
     if (!this.connected) return { skipped: true };
     const s = this.store.data.settings;
     if (!force && s.ubisoftActivityAt && Date.now() - s.ubisoftActivityAt < SIX_HOURS) return { skipped: true };
+    // 0.30.3: a failed read waits a day before trying again on its own (it used to retry on every
+    // library rescan), and a sign out stops it until you sign in again. Ubisoft is never asked twice in a row.
+    if (!force && s.ubisoftActivityFailAt && Date.now() - s.ubisoftActivityFailAt < DAY) return { skipped: true };
+    if (!force && s.ubisoftActivityStopped) return { skipped: true };
     if (this.busy) return this.busy;
     this.busy = (async () => {
+      // Any attempt counts, so even a crash part way through cannot cause quick repeats.
+      if (!force) s.ubisoftActivityFailAt = Date.now();
       const win = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { partition: PARTITION, contextIsolation: true, sandbox: true, backgroundThrottling: false } });
       try {
         await Promise.race([win.loadURL(PAGE), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 45000))]);
         const r = await Promise.race([win.webContents.executeJavaScript(READ_PAGE), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 60000))]);
-        if (!r || r.signedOut) { s.ubisoftActivityError = 'Ubisoft signed you out. Sign in again in Settings.'; return { error: s.ubisoftActivityError }; }
+        if (!r || r.signedOut) { s.ubisoftActivityStopped = true; s.ubisoftActivityError = 'Ubisoft signed you out. Sign in again in Settings.'; return { error: s.ubisoftActivityError }; }
         const games = parseActivity(r.text);
         s.ubisoftActivityAt = Date.now();
         s.ubisoftActivityError = '';
+        s.ubisoftActivityFailAt = 0;
+        s.ubisoftActivityStopped = false;
         this.apply(games);
         return { count: games.length };
       } catch (e) {
+        s.ubisoftActivityFailAt = Date.now();
         return { error: `Ubisoft hours: ${e.message}` };
       } finally {
         if (!win.isDestroyed()) win.destroy();
