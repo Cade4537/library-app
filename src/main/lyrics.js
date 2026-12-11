@@ -21,7 +21,9 @@ function clean(t) {
   const title = String(t.title || '').trim();
   // Search without "(feat. X)", "[Remastered 2011]" and similar when the exact name finds nothing.
   const bare = title.replace(/\s*[([](feat\.?|ft\.?|with|remaster|remastered|deluxe|live|explicit|clean|radio edit|bonus)[^)\]]*[)\]]/gi, '').replace(/\s+-\s+(remaster(ed)?|live|radio edit|single version).*$/i, '').trim();
-  return { artist, album, title, bare, dur: Math.round(Number(t.dur) || 0) };
+  // The first artist alone, for "A & B", "A, B", "A feat. B" and "A x B".
+  const lead = artist.split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bwith\b|\bx\b|\band\b)\s+/i)[0].trim() || artist;
+  return { artist, lead, album, title, bare, dur: Math.round(Number(t.dur) || 0) };
 }
 
 // "[01:23.45] words" lines into [{ t: seconds, text }].
@@ -37,6 +39,39 @@ function parseLrc(lrc) {
     }
   }
   return out.sort((a, b) => a.t - b.t);
+}
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9\u0400-\uffff]+/g, '');
+// How alike two names are, 0 to 1 (shared letter pairs).
+function alike(a, b) {
+  a = norm(a); b = norm(b);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.includes(b) || b.includes(a)) return 0.9;
+  const pairs = (s) => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const p = s.slice(i, i + 2); m.set(p, (m.get(p) || 0) + 1); } return m; };
+  const pa = pairs(a), pb = pairs(b);
+  let both = 0;
+  for (const [p, n] of pa) both += Math.min(n, pb.get(p) || 0);
+  return (2 * both) / Math.max(1, a.length - 1 + b.length - 1);
+}
+
+// 0.30.4: picks the result that is really this song. The title and artist must match, the length must
+// be close (closest wins), and timed lyrics beat plain ones. Covers, live takes and other songs with a
+// similar length used to slip through because only the length was checked.
+function pick(list, c) {
+  let best = null, bestScore = 0;
+  for (const x of list || []) {
+    const title = Math.max(alike(x.trackName, c.title), alike(x.trackName, c.bare));
+    const artist = Math.max(alike(x.artistName, c.artist), alike(x.artistName, c.lead));
+    if (title < 0.8 || artist < 0.7) continue;
+    const off = c.dur && x.duration ? Math.abs(x.duration - c.dur) : 2;
+    if (off > 5) continue;
+    if (!x.syncedLyrics && !x.plainLyrics && !x.instrumental) continue;
+    if (/\blive\b|\(live/i.test(x.trackName) && !/live/i.test(c.title)) continue;
+    const score = title * 3 + artist * 2 + (x.syncedLyrics ? 3 : x.plainLyrics ? 1 : 0.5) - off * 0.4 + (c.album && alike(x.albumName, c.album) > 0.8 ? 0.5 : 0);
+    if (score > bestScore) { bestScore = score; best = x; }
+  }
+  return best;
 }
 
 class Lyrics {
@@ -59,20 +94,36 @@ class Lyrics {
     if (this.cache.has(key)) return this.cache.get(key);
     let hit = null;
     try {
-      // 1. Exact match by name, artist, album and length.
-      const q = new URLSearchParams({ track_name: c.title, artist_name: c.artist });
-      if (c.album) q.set('album_name', c.album);
-      if (c.dur) q.set('duration', String(c.dur));
-      hit = await getJson(`https://lrclib.net/api/get?${q}`);
-      // 2. A search, preferring synced lyrics with a length close to the song's.
-      if (!hit || (!hit.syncedLyrics && !hit.plainLyrics && !hit.instrumental)) {
-        for (const title of [...new Set([c.title, c.bare])]) {
-          const list = await getJson(`https://lrclib.net/api/search?${new URLSearchParams({ track_name: title, artist_name: c.artist })}`);
-          const ok = (list || []).filter((x) => !c.dur || !x.duration || Math.abs(x.duration - c.dur) <= 4);
-          hit = ok.find((x) => x.syncedLyrics) || ok.find((x) => x.plainLyrics) || ok.find((x) => x.instrumental) || null;
-          if (hit) break;
+      // 1. Exact match by name, artist, album and length, then without the album (albums are often
+      // named differently, like "Deluxe Edition"). Only timed lyrics end the search here.
+      const get = async (album) => {
+        const q = new URLSearchParams({ track_name: c.title, artist_name: c.artist });
+        if (album) q.set('album_name', album);
+        if (c.dur) q.set('duration', String(c.dur));
+        return getJson(`https://lrclib.net/api/get?${q}`);
+      };
+      const usable = (x) => x && (x.syncedLyrics || x.plainLyrics || x.instrumental);
+      hit = await get(c.album);
+      if (!(hit && (hit.syncedLyrics || hit.instrumental)) && c.album) { const h2 = await get(''); if (h2 && (h2.syncedLyrics || !usable(hit))) hit = h2; }
+      // 2. Searches, checked by pick(): the full title, the bare title, the lead artist, then a free search.
+      if (!(hit && (hit.syncedLyrics || hit.instrumental))) {
+        const tries = [
+          { track_name: c.title, artist_name: c.artist },
+          { track_name: c.bare, artist_name: c.artist },
+          { track_name: c.bare, artist_name: c.lead },
+          { q: `${c.lead} ${c.bare}` },
+        ];
+        const seen = new Set();
+        for (const t of tries) {
+          const k = JSON.stringify(t);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const found = pick(await getJson(`https://lrclib.net/api/search?${new URLSearchParams(t)}`), c);
+          if (found && (found.syncedLyrics || !usable(hit))) hit = found;
+          if (hit && hit.syncedLyrics) break;
         }
       }
+      if (!usable(hit)) hit = null;
     } catch (e) {
       return { error: 'Lyrics could not be reached right now.' };
     }
@@ -114,4 +165,4 @@ class Lyrics {
   }
 }
 
-module.exports = { Lyrics, parseLrc };
+module.exports = { Lyrics, parseLrc, pick, alike };

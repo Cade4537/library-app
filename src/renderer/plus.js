@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.30.4': ['Lyrics stay in time: they follow the exact song position instead of a rounded one, so lines no longer lag up to a second', 'Lyrics match the right song: title, artist and length are all checked, covers, karaoke and live versions are skipped, and songs with several artists or "(feat. ...)" are found more often'],
   '0.30.3': ['Ubisoft hours: a failed read now waits a day before trying again (it used to retry on every library rescan), and a Ubisoft sign out stops it until you sign in again'],
   '0.30.2': ['Discord works out of the box: games, music and anime now have built in Application IDs, so there is nothing to paste. Your own ID in Settings still takes over if you set one'],
   '0.30.1': ['Phone remote: song covers now show for every song, including ones whose cover Crimson Vault looks up because the player gives none'],

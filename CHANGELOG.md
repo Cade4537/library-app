@@ -2,6 +2,10 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.30.3: gentler Ubisoft hours
+
+- If reading your Ubisoft games activity page fails, Crimson Vault now waits a day before trying again on its own. Before, it retried on every library rescan, which could load the page many times an hour. If Ubisoft signs you out, it stops until you sign in again in Settings.
+
 ## What's new in 0.30.2: Discord out of the box
 
 - Rich Presence for games, music and anime now has built in Discord Application IDs, so it works without creating a Discord application. An ID you paste in Settings, Discord still takes over.

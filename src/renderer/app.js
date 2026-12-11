@@ -2044,9 +2044,16 @@ function sendMedia(cmd) {
 }
 
 function setMediaState(st) {
+  const prev = NP.state;
   NP.state = st || { active: false };
-  NP.base = st && st.pos ? st.pos : 0;
-  NP.at = Date.now();
+  // 0.30.4: follow the exact position (to the hundredth of a second), not the rounded one, and only
+  // re-anchor when the guess has drifted, so lyrics neither lag nor jitter back and forth.
+  const exact = st && typeof st.posExact === 'number' ? st.posExact : (st && st.pos) || 0;
+  const now = Date.now();
+  const guess = NP.base + (prev && prev.status === 'Playing' ? (now - NP.at) / 1000 : 0);
+  const same = prev && st && prev.title === st.title && prev.artist === st.artist && prev.status === st.status;
+  if (!same || Math.abs(guess - exact) > 0.35) { NP.base = exact; NP.at = now; }
+  else { NP.base = guess + (exact - guess) * 0.3; NP.at = now; }
   renderNowPlaying();
   if (S.view.type === 'hub') renderHubMusic();
   if (S.guideOpen) renderGuide();
