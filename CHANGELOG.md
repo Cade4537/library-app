@@ -2,6 +2,24 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.32.2: themes, a docked reader and every release note
+
+**Themes** (Settings, Look, or the guide). Each changes the shape and feel of the whole app; your accent color works with all of them.
+- **Classic**: the original. Deep black, soft glow, rounded cards.
+- **Tiles**: square tiles, a frosted top bar and a bright white focus ring that is easy to follow from the couch.
+- **Wave**: a slow tide of light on deep blue, glass panels and airy type. Chosen cards rise toward you.
+- **Fusion**: the best of both. The last game you played glows, blurred, behind everything, with crisp tiles and a sharp ring on top.
+- **Blueprint**: your vault as a technical drawing. Grid paper, measured lines, corner marks and plan style labels.
+- New accent colors: **Emerald, Violet, Azure, Pink and Gold**, next to the reds.
+
+**Manga**
+- The reader is now a **panel on the right** of the window, a quarter of it to start. Drag its edge to resize (double click resets), and it stays while you use the rest of the app. **Hide** tucks it away and a small pill brings it back.
+- **Go to**: buttons for each of your reading sites open the site itself, to browse and sign in there. Also on the Manga page when AniList is not connected.
+- **Save my chapter to AniList** (Reading sites) can be turned off, for sites that update AniList on their own.
+
+**What's new**
+- Lists **every release, newest first**, with the full notes from GitHub (the short built in notes when offline). Updates you skipped are marked and open, so nothing is missed. Open it any time from Settings, App, Release notes.
+
 ## What's new in 0.32.1: reading inside the app
 
 - Read now opens the series **inside the main window**, on the Manga page, instead of a separate window. A reader bar on top has back and forward, reload, the series and the chapter you are on, buttons to mark a chapter read, full screen (F11), open the page in your browser, pop it out into its own window, and close.

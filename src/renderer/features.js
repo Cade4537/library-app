@@ -80,8 +80,11 @@ function syncEmbed(kind, hostSel, viewType, send) {
     if (embedShown[kind]) { send(null); embedShown[kind] = false; }
     return;
   }
+  // 0.32.3: the page's numbers are zoomed (Ctrl and + or -); the window's are not, so they are scaled
+  // back. Without this the reader and the stream sat off to one side when the app was zoomed.
   const r = host.getBoundingClientRect();
-  send({ x: r.left, y: r.top, width: r.width, height: r.height });
+  const z = (api.getZoom && api.getZoom()) || 1;
+  send({ x: r.left * z, y: r.top * z, width: r.width * z, height: r.height * z });
   embedShown[kind] = true;
 }
 function syncDiscord() {
@@ -185,6 +188,7 @@ function wireFeatures() {
   $('#captureStartBtn').addEventListener('click', () => openCaptureCard());
   if (api.streamState) api.streamState().then((st) => { S.stream = st; if (S.view.type === 'remoteplay') render(); });
   window.addEventListener('resize', syncDiscord);
+  window.addEventListener('cv-zoom', () => setTimeout(syncDiscord, 60));
   const sHost = $('#streamHost');
   if (window.ResizeObserver && sHost) new ResizeObserver(() => syncDiscord()).observe(sHost);
   S.capture = { open: false };

@@ -220,7 +220,6 @@ class Manga {
     if (!this.view) {
       this.view = new WebContentsView({ webPreferences: { partition: PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true } });
       this.view.setBackgroundColor('#0a0a0b');
-      this.view.setBorderRadius && this.view.setBorderRadius(12);
       this.wire(this.view.webContents, (v) => this.setFull(v));
       this.view.webContents.on('render-process-gone', () => this.closeView());
     }
