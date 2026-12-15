@@ -2,6 +2,11 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.32.3: the reader lines up
+
+- Fixed: with the app zoomed (Ctrl and + or -, or Settings, Zoom), the manga reader's page sat off to the side of its panel, and the Xbox Remote Play stream could too. Both now line up at every zoom level and follow zoom changes right away.
+- The reader's page fills its panel edge to edge, under the reader bar.
+
 ## What's new in 0.32.2: themes, a docked reader and every release note
 
 **Themes** (Settings, Look, or the guide). Each changes the shape and feel of the whole app; your accent color works with all of them.

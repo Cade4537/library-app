@@ -219,10 +219,10 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.32.3: the reader lines up
+## What's new in 0.32.4: themes in the guide
 
-- Fixed: with the app zoomed (Ctrl and + or -, or Settings, Zoom), the manga reader's page sat off to the side of its panel, and the Xbox Remote Play stream could too. Both now line up at every zoom level and follow zoom changes right away.
-- The reader's page fills its panel edge to edge, under the reader bar.
+- The guide follows your theme, both inside the app and over games. **Tiles**: a squared, frosted slab with an accent strip on top and white focus rings. **Wave**: a rounded pane of blue glass with light, airy type. **Fusion**: your last game's art glows through the glass. **Blueprint**: a grid paper sheet with corner marks and plan style labels. **Classic** stays as it was.
+- Changing the theme or accent color in the app updates the guide over games right away.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

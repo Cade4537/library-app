@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.32.4': ['Themes now reach the guide too, in the app and over games: Tiles is a squared frosted slab, Wave a pane of blue glass, Fusion lets your last game glow through, and Blueprint is a drawing sheet with corner marks', 'Changing the theme or accent in the app updates the guide over games right away'],
   '0.32.3': ['Fixed: the manga reader (and the Xbox Remote Play stream) sat off to one side when the app was zoomed in or out', 'The reader page now fills its whole panel, edge to edge'],
   '0.32.2': ['Five themes: Classic, Tiles, Wave, Fusion and Blueprint, in Settings, Look and in the guide', 'New accent colors: Emerald, Violet, Azure, Pink and Gold', 'The manga reader is a panel on the right of the window (a quarter of it; drag the edge to resize) that stays while you use the rest of the app', 'Go to: open any reading site straight away, and a switch for sites that update AniList themselves', "What's new lists every release, newest first, with full notes from GitHub, and marks the ones you skipped"],
   '0.32.1': ['Manga opens inside the main window now, on the Manga page, with a reader bar: back, forward, reload, the chapter you are on, mark it read, full screen, open in your browser or pop it out', 'Go back to your list and the page stays open: Continue reading takes you right back', 'Prefer a separate window or your browser? Choose under Reading sites, Read opens'],

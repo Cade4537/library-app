@@ -2615,3 +2615,50 @@ body.theme-wave, body.theme-fusion { background-attachment: fixed; }
 
 body.theme-tiles .hub-side > *, body.theme-blueprint .hub-side > * { border-radius: 4px; }
 body.theme-blueprint .hub-side > * { border-radius: 2px; background: rgba(13,40,82,.72); }
+
+/* ---------- 0.32.3: themes reach the guide (in the app and over games) ---------- */
+/* Tiles: a squared, frosted slab with a white focus ring. */
+body.theme-tiles #guide { border-radius: 8px; border-color: rgba(255,255,255,.08); background: linear-gradient(180deg, rgba(30,34,35,.94), rgba(16,18,19,.97)); }
+body.theme-tiles #guide::before { background: linear-gradient(90deg, var(--accent), var(--accent)) top / 100% 3px no-repeat; opacity: 1; }
+body.theme-tiles .gd-tab, body.theme-tiles .gd-wide, body.theme-tiles .gd-page, body.theme-tiles .gd-friend, body.theme-tiles .gd-alert,
+body.theme-tiles .gd-game, body.theme-tiles .gd-call, body.theme-tiles .gd-music, body.theme-tiles .gd-player, body.theme-tiles .gd-qgrid button, body.theme-tiles .smg-row { border-radius: 4px; }
+body.theme-tiles .gd-tab.on { background: var(--accent); color: var(--accent-ink); }
+body.theme-tiles .gd-tab.on::after { display: none; }
+body.theme-tiles .gd-qgrid button { background: #23282a; border-color: transparent; }
+body.theme-tiles .gd-qgrid button:hover, body.theme-tiles .gd-qgrid button:focus-visible, body.theme-tiles .gd-wide:focus-visible { outline: 3px solid #fff; outline-offset: 0; background: #2c3234; }
+body.theme-tiles .gd-label { letter-spacing: .02em; text-transform: none; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+/* Wave: a pane of blue glass with the tide behind it. */
+body.theme-wave #guide { border-radius: 28px; border-color: rgba(140,170,255,.18);
+  background: radial-gradient(90% 50% at 0% 0%, rgba(60,110,255,.35), transparent 70%), radial-gradient(80% 50% at 100% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), linear-gradient(180deg, rgba(14,28,64,.9), rgba(6,12,30,.96)); }
+body.theme-wave #guide::before { background: linear-gradient(180deg, rgba(255,255,255,.10), transparent 30%); opacity: 1; }
+body.theme-wave .gd-time b { font-weight: 200; font-size: 32px; }
+body.theme-wave .gd-tab { border-radius: 999px; }
+body.theme-wave .gd-tab.on { background: rgba(255,255,255,.14); }
+body.theme-wave .gd-tab.on::after { background: #fff; box-shadow: 0 0 12px rgba(160,200,255,.9); }
+body.theme-wave .gd-qgrid button, body.theme-wave .gd-wide { border-radius: 999px; background: rgba(140,170,255,.10); border-color: rgba(140,170,255,.14); }
+body.theme-wave .gd-game, body.theme-wave .gd-call, body.theme-wave .gd-music, body.theme-wave .gd-player { border-radius: 20px; }
+body.theme-wave .gd-label { letter-spacing: .06em; text-transform: none; font-size: 12.5px; color: #bcd0ff; font-weight: 400; }
+
+/* Fusion: your last game's art glows through the glass. */
+body.theme-fusion #guide { border-radius: 18px; border-color: rgba(255,255,255,.1); background: linear-gradient(180deg, rgba(18,18,22,.62), rgba(10,10,12,.88)); backdrop-filter: blur(30px) saturate(1.6); overflow: hidden; }
+body.theme-fusion #guide::after { content: ''; position: absolute; inset: -40px; z-index: -1; pointer-events: none; background: var(--fusion-art, none) center / cover no-repeat, radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%); filter: blur(40px) saturate(1.6) brightness(.5); }
+body.theme-fusion #guide { isolation: isolate; }
+body.theme-fusion .gd-tab.on { background: rgba(255,255,255,.12); }
+body.theme-fusion .gd-qgrid button { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08); }
+body.theme-fusion .gd-qgrid button:hover, body.theme-fusion .gd-qgrid button:focus-visible { outline: 3px solid #fff; outline-offset: 0; }
+
+/* Blueprint: the guide as a drawing sheet. */
+body.theme-blueprint #guide { border-radius: 2px; border: 1px solid rgba(170,205,255,.35); background-color: rgba(9,30,64,.97);
+  background-image: linear-gradient(rgba(170,205,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(170,205,255,.08) 1px, transparent 1px); background-size: 24px 24px; }
+body.theme-blueprint #guide::before { --m: var(--accent); inset: 6px; opacity: 1;
+  background: linear-gradient(var(--m), var(--m)) left top / 18px 2px no-repeat, linear-gradient(var(--m), var(--m)) left top / 2px 18px no-repeat,
+    linear-gradient(var(--m), var(--m)) right top / 18px 2px no-repeat, linear-gradient(var(--m), var(--m)) right top / 2px 18px no-repeat,
+    linear-gradient(var(--m), var(--m)) left bottom / 18px 2px no-repeat, linear-gradient(var(--m), var(--m)) left bottom / 2px 18px no-repeat,
+    linear-gradient(var(--m), var(--m)) right bottom / 18px 2px no-repeat, linear-gradient(var(--m), var(--m)) right bottom / 2px 18px no-repeat; }
+body.theme-blueprint .gd-tab, body.theme-blueprint .gd-wide, body.theme-blueprint .gd-page, body.theme-blueprint .gd-friend, body.theme-blueprint .gd-alert,
+body.theme-blueprint .gd-game, body.theme-blueprint .gd-call, body.theme-blueprint .gd-music, body.theme-blueprint .gd-player, body.theme-blueprint .gd-qgrid button, body.theme-blueprint .smg-row { border-radius: 2px; }
+body.theme-blueprint .gd-qgrid button, body.theme-blueprint .gd-wide { background: transparent; border: 1px solid rgba(170,205,255,.3); }
+body.theme-blueprint .gd-tab.on { background: transparent; outline: 1px dashed var(--accent); outline-offset: -3px; }
+body.theme-blueprint .gd-label, body.theme-blueprint .gd-time span { font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; letter-spacing: .1em; color: #a8c2e6; }
+body.theme-blueprint .gd-time b { font-family: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif; font-weight: 400; }

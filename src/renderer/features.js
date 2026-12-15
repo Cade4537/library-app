@@ -178,6 +178,8 @@ function tvJumpRow(delta) {
 function wireFeatures() {
   applyAccent(S.accent);
   applyTheme(prefs.get('theme', 'classic'));
+  // The guide over games is its own window: it follows a theme or accent change made in the app.
+  window.addEventListener('storage', (e) => { if (e.key === 'lib.theme') applyTheme(prefs.get('theme', 'classic')); if (e.key === 'lib.accent') applyAccent(prefs.get('accent', 'crimson')); });
   setInterval(fusionArt, 60 * 1000);
   document.body.classList.toggle('side-collapsed', !!S.sideCollapsed);
   $('#sideToggle').addEventListener('click', () => toggleGuide());
