@@ -2,6 +2,11 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.30.4: more accurate lyrics
+
+- Timed lyrics follow the song's exact position, to the hundredth of a second, instead of a rounded one that could lag up to a second. Small differences are smoothed so lines never jump back and forth.
+- Lyrics match the right song more often: the title, artist and length must all agree, the closest length wins, and covers, karaoke and live versions are skipped. Songs with several artists, "(feat. ...)" or a differently named album (like a deluxe edition) are found more often, and timed lyrics are preferred over plain ones.
+
 ## What's new in 0.30.3: gentler Ubisoft hours
 
 - If reading your Ubisoft games activity page fails, Crimson Vault now waits a day before trying again on its own. Before, it retried on every library rescan, which could load the page many times an hour. If Ubisoft signs you out, it stops until you sign in again in Settings.

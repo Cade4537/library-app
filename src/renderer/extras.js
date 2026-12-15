@@ -96,16 +96,19 @@ async function renderStats() {
   const closest = games.filter((it) => it.meta && it.meta.achievements && it.meta.achievements.total && it.meta.achievements.have < it.meta.achievements.total)
     .sort((a, b) => (b.meta.achievements.have / b.meta.achievements.total) - (a.meta.achievements.have / a.meta.achievements.total)).slice(0, 6);
 
-  const weekBox = h('div', { class: 'st-card' }, h('h3', { class: 'section-title' }, 'Last 14 days'), h('div', { class: 'loading' }, h('span', { class: 'spinner' }), 'Loading'));
+  // 0.31.0: the range, totals, year calendar, daily chart, patterns and records (statsplus.js) come
+  // first; they fill in once the day totals load.
+  const weekBox = h('div', { class: 'sp-top' }, h('div', { class: 'st-card' }, h('div', { class: 'loading' }, h('span', { class: 'spinner' }), 'Loading')));
   const recapBox = h('div', { class: 'st-card st-recap' });
-  box.replaceChildren(
+  fillEl(box,
     recapBox,
+    weekBox,
+    h('h3', { class: 'section-title sp-h' }, 'Games, all time'),
     h('div', { class: 'st-tiles' },
       tile('Hours played', fmtHours(totalMin) || '0 hrs', `across ${games.filter((g) => g.minutes).length} games`),
       tile('Games', String(games.length), `${installed.length} installed`),
       tile('Achievements', achTotal ? `${achHave.toLocaleString()}` : '0', achTotal ? `${Math.round((achHave / achTotal) * 100)}% of ${achTotal.toLocaleString()} in opened games` : 'Open a game\'s details to load them'),
       tile('Completed', String(perfect), perfect === 1 ? 'game with every achievement' : 'games with every achievement')),
-    weekBox,
     (() => {
       const genres = genreRows();
       return genres.length ? h('div', { class: 'st-grid' },
@@ -145,6 +148,8 @@ async function renderStats() {
       rp.games.length ? h('div', { style: { marginTop: '14px' } }, h('h3', { class: 'section-title' }, 'Streamed most'), bars(rp.games.slice(0, 8).map((g) => ({ label: g.name, v: g.min, title: `${g.name}: ${t(g.min)}` })), (m) => t(m))) : null));
   }).catch(() => {});
 
+  spAnime(box).catch(() => {});
+
   // 0.18.5: your music, from the listening history Crimson Vault keeps on this PC.
   if (api.musicStats) api.musicStats().then((mu) => {
     if (!box.isConnected) return;
@@ -166,7 +171,9 @@ async function renderStats() {
           h('div', {}, h('h3', { class: 'section-title' }, 'Top artists'), mu.artists.length ? bars(mu.artists.slice(0, 8).map((x) => ({ label: x.a || 'Unknown artist', v: x.n, title: `${x.a} · ${fmtListen(x.ms || 0)}` })), plays) : null),
           h('div', {}, h('h3', { class: 'section-title' }, 'Top songs'), mu.songs.length ? bars(mu.songs.slice(0, 8).map((x) => ({ label: x.t, v: x.n, title: `${x.t} · ${x.a}` })), plays) : null)),
         mu.month.artists.length ? h('div', {}, h('h3', { class: 'section-title', style: { marginTop: '12px' } }, `On repeat in ${monthName}`),
-          h('div', { class: 'st-chips' }, mu.month.artists.slice(0, 6).map((x) => h('span', { class: 'chip' }, `${x.a} · ${x.n}`)))) : null));
+          h('div', { class: 'st-chips' }, mu.month.artists.slice(0, 6).map((x) => h('span', { class: 'chip' }, `${x.a} · ${x.n}`)))) : null,
+        mu.albums && mu.albums.length ? h('div', {}, h('h3', { class: 'section-title', style: { marginTop: '12px' } }, 'Top albums'),
+          bars(mu.albums.slice(0, 8).map((x) => ({ label: x.t, v: x.n, title: `${x.t} · ${x.a} · ${x.songs} ${x.songs === 1 ? 'song' : 'songs'} heard` })), plays)) : null));
   }).catch(() => {});
 
   // Daily play time from the sessions Crimson Vault saw.
@@ -180,22 +187,12 @@ async function renderStats() {
     const rows = [...m].map(([id, v]) => ({ it: S.byId.get(id), v })).filter((r) => r.it).sort((a, b) => b.v - a.v).slice(0, 8).map((r) => ({ label: displayName(r.it), v: r.v, go: () => openDetails(r.it.id) }));
     monthBox.replaceChildren(h('h3', { class: 'section-title' }, `This month · ${new Date().toLocaleDateString(undefined, { month: 'long' })}`), rows.length ? bars(rows, fmtHours) : h('div', { class: 'loading' }, 'Nothing played this month yet.'));
   }
-  const today = dayStart(Date.now());
-  const days = Array.from({ length: 14 }, (_, i) => ({ t: today - (13 - i) * DAY, m: 0, games: new Map() }));
-  for (const s of sessions) {
-    for (const d of days) {
-      const a = Math.max(s.s, d.t); const b = Math.min(s.e, d.t + DAY);
-      if (b > a) { d.m += (b - a) / 60000; d.games.set(s.id, (d.games.get(s.id) || 0) + (b - a) / 60000); }
-    }
-  }
-  const max = Math.max(60, ...days.map((d) => d.m));
-  const week = days.slice(7).reduce((a, d) => a + d.m, 0);
-  const names = (d) => [...d.games.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => `${(S.byId.get(id) && displayName(S.byId.get(id))) || 'A game'} ${fmtHours(m) || Math.round(m) + ' min'}`).join(', ');
-  weekBox.replaceChildren(
-    h('div', { class: 'sec-head' }, h('h3', { class: 'section-title' }, 'Last 14 days'), h('span', { class: 'count' }, week ? `${fmtHours(week) || Math.round(week) + ' min'} this week` : 'Tracked from now on, while Crimson Vault is open')),
-    h('div', { class: 'st-days' }, days.map((d) => h('div', { class: 'st-day' + (d.t === today ? ' today' : ''), title: d.m ? names(d) : 'No play' },
-      h('div', { class: 'st-col' }, h('span', { style: { height: `${(d.m / max) * 100}%` } })),
-      h('div', { class: 'st-dl' }, new Date(d.t).toLocaleDateString([], { weekday: 'short' }).slice(0, 2))))));
+  const allDays = (api.statsDays ? await api.statsDays().catch(() => ({})) : {}) || {};
+  const drawTop = () => {
+    if (!weekBox.isConnected) return;
+    weekBox.replaceChildren(spSummary(allDays, sessions, drawTop), spCalendar(allDays), spDaily(allDays), spPatterns(allDays, sessions), spRecords(allDays, sessions));
+  };
+  drawTop();
 }
 
 // ---------- startup animation ----------

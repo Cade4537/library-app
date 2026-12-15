@@ -44,11 +44,12 @@ function sealSettings(settings) {
   }
   return out;
 }
-function openSettings(settings) {
+function openSettings(settings, sealed) {
   for (const [k, v] of Object.entries(settings)) {
     if (!v || typeof v !== 'object' || typeof v.$enc !== 'string') continue;
-    // Not readable here (another PC or Windows user): sign in again rather than keep junk.
-    try { settings[k] = JSON.parse(vault.decryptString(Buffer.from(v.$enc, 'base64'))); } catch { settings[k] = DEFAULT_SETTINGS[k] !== undefined ? DEFAULT_SETTINGS[k] : null; }
+    // Not readable right now: use the default, but keep the locked copy (0.31.0) so it is written back
+    // unchanged and works again once the key is back, instead of being lost for good.
+    try { settings[k] = JSON.parse(vault.decryptString(Buffer.from(v.$enc, 'base64'))); } catch { settings[k] = DEFAULT_SETTINGS[k] !== undefined ? DEFAULT_SETTINGS[k] : null; if (sealed) sealed[k] = v; }
   }
   return settings;
 }
@@ -60,15 +61,29 @@ class Store {
     this.onChange = () => {};
     this._timer = null;
     this._backedUp = false;
+    this.sealed = {}; // secrets that could not be unlocked this time, kept as they were
+    this.unreadable = [];
+    this.guard = null;
+    this.restoredFrom = '';
   }
 
   load() {
     let d = null;
     try { d = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch {}
+    // 0.31.0: an unreadable or missing library.json is replaced by the newest good backup, never by
+    // an empty library. A damaged file is kept aside, not overwritten.
+    if (!d || typeof d !== 'object' || !d.items) {
+      const b = this.guard && this.guard.newestLibraryBackup(this.file);
+      if (b) {
+        try { if (fs.existsSync(this.file)) fs.copyFileSync(this.file, this.file.replace(/\.json$/, `.damaged-${Date.now()}.json`)); } catch {}
+        d = b.data; this.restoredFrom = path.basename(b.file);
+      }
+    }
     if (!d || typeof d !== 'object') d = {};
     d.version = 1;
     d.items = d.items && typeof d.items === 'object' ? d.items : {};
-    d.settings = openSettings({ ...DEFAULT_SETTINGS, ...(d.settings || {}) });
+    d.settings = openSettings({ ...DEFAULT_SETTINGS, ...(d.settings || {}) }, this.sealed);
+    this.unreadable = Object.keys(this.sealed);
     d.coverEpoch = d.coverEpoch || 1;
     d.ensuredPaths = Array.isArray(d.ensuredPaths) ? d.ensuredPaths : [];
     if (!d.migrations) d.migrations = {};
@@ -94,11 +109,18 @@ class Store {
     clearTimeout(this._timer);
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      const text = JSON.stringify({ ...this.data, settings: sealSettings(this.data.settings) }, null, 1);
+      const sealedNow = sealSettings(this.data.settings);
+      // A secret that could not be unlocked stays locked as it was, unless you signed in again since.
+      for (const [k, v] of Object.entries(this.sealed)) {
+        const cur = this.data.settings[k];
+        if (cur === '' || cur == null || cur === DEFAULT_SETTINGS[k]) sealedNow[k] = v; else delete this.sealed[k];
+      }
+      const text = JSON.stringify({ ...this.data, settings: sealedNow }, null, 1);
       // The backup is the last good copy, written the same (encrypted) way.
       if (!this._backedUp && fs.existsSync(this.file)) {
         const prev = (() => { try { return JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch { return null; } })();
-        if (prev && typeof prev === 'object') { if (prev.settings) prev.settings = sealSettings(openSettings({ ...prev.settings })); fs.writeFileSync(this.file.replace(/\.json$/, '.backup.json'), JSON.stringify(prev, null, 1)); }
+        // Copied as it is: its secrets are already locked, and unlocking them here could lose some.
+        if (prev && typeof prev === 'object' && prev.items) fs.writeFileSync(this.file.replace(/\.json$/, '.backup.json'), JSON.stringify(prev, null, 1));
         this._backedUp = true;
       }
       const tmp = this.file + '.tmp';

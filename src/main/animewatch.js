@@ -5,6 +5,8 @@
 // name and cover, and an episode counts as watched after 5 minutes of play. The last 3 are saved.
 // Nothing about the page itself is read: only the titles Windows already shows.
 
+const { animeTags } = require('./anilist');
+
 const COUNT_AFTER = 5 * 60 * 1000;
 const BROWSER = /chrome|msedge|edge|opera|firefox|308046B0AF4A39CB|brave|vivaldi|arc/i;
 const BROWSER_SUFFIX = /\s+[-|–—]\s+(google chrome|microsoft​? ?edge|opera( gx)?|mozilla firefox|firefox|brave|vivaldi|arc)\s*$/i;
@@ -13,6 +15,9 @@ const SEASON = /(?:^|[\s([{|:,-])(?:s|season|saison|temporada)\s*(\d{1,2})(?:\b|
 const SE = /\bS(\d{1,2})\s*E(\d{1,4})\b/i;
 
 const clean = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+// Your own calendar day (not UTC), so late night watching lands on the right day.
+const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const KEEP_DAYS = 400;
 
 class AnimeWatch {
   // d: { store, getSites: () => [{ domain, name }] }
@@ -27,6 +32,9 @@ class AnimeWatch {
     if (!st.anime || typeof st.anime !== 'object') st.anime = {};
     if (!Array.isArray(st.anime.recent)) st.anime.recent = [];
     if (!st.anime.days || typeof st.anime.days !== 'object') st.anime.days = {};
+    // 0.31.0: minutes watched each day, and every show you watched with its genres and tags.
+    if (!st.anime.mins || typeof st.anime.mins !== 'object') st.anime.mins = {};
+    if (!st.anime.series || typeof st.anime.series !== 'object') st.anime.series = {};
     return st.anime;
   }
 
@@ -90,11 +98,11 @@ class AnimeWatch {
       const res = await fetch('https://graphql.anilist.co', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: 'query($q:String){Media(search:$q,type:ANIME){id episodes siteUrl title{english romaji} coverImage{large}}}', variables: { q: name } }),
+        body: JSON.stringify({ query: 'query($q:String){Media(search:$q,type:ANIME){id episodes siteUrl format seasonYear genres tags{name rank isGeneralSpoiler isMediaSpoiler} title{english romaji} coverImage{large}}}', variables: { q: name } }),
         signal: AbortSignal.timeout(8000),
       });
       const m = res.ok ? (await res.json()).data.Media : null;
-      const hit = m ? { name: m.title.english || m.title.romaji || name, cover: m.coverImage && m.coverImage.large, url: m.siteUrl, total: m.episodes || 0 } : null;
+      const hit = m ? { id: m.id, name: m.title.english || m.title.romaji || name, cover: m.coverImage && m.coverImage.large, url: m.siteUrl, total: m.episodes || 0, genres: m.genres || [], tags: animeTags(m.tags), format: m.format || '', year: m.seasonYear || 0 } : null;
       this.anilist.set(key, hit);
       if (this.anilist.size > 200) this.anilist.delete(this.anilist.keys().next().value);
       return hit;
@@ -116,7 +124,8 @@ class AnimeWatch {
       const forKey = key;
       this.lookup(p.series).then((hit) => {
         if (!hit || !this.now || this.now.key !== forKey) return;
-        Object.assign(this.now, { name: hit.name, cover: hit.cover, url: hit.url, total: hit.total });
+        Object.assign(this.now, { name: hit.name, cover: hit.cover, url: hit.url, total: hit.total, alId: hit.id, genres: hit.genres, tags: hit.tags, format: hit.format, year: hit.year });
+        this.adopt(hit);
         if (this.d.onChange) this.d.onChange();
       });
     }
@@ -125,25 +134,65 @@ class AnimeWatch {
     this.now.pos = v.pos || 0;
     this.now.dur = v.dur || 0;
     this.now.ms += 5000;
+    this.addTime(5000);
     if (!this.now.counted && this.now.ms >= COUNT_AFTER) { this.now.counted = true; this.save(); }
     return changed;
+  }
+
+  // The saved record for the show playing now: by its AniList id once known, else by its name.
+  seriesEntry() {
+    const n = this.now;
+    const a = this.data();
+    const key = n.alId ? `al:${n.alId}` : `raw:${String(n.series).toLowerCase()}`;
+    const e = a.series[key] || (a.series[key] = { name: n.name || n.series, eps: [], n: 0, ms: 0, first: Date.now(), last: Date.now() });
+    if (n.alId) Object.assign(e, { id: n.alId, name: n.name || e.name, cover: n.cover || e.cover || '', url: n.url || e.url || '', genres: n.genres || e.genres || [], tags: n.tags || e.tags || [], format: n.format || e.format || '', year: n.year || e.year || 0, total: n.total || e.total || 0 });
+    return e;
+  }
+
+  // When the AniList match arrives, time saved under the show's raw name moves to its proper record.
+  adopt(hit) {
+    const a = this.data();
+    const raw = `raw:${String(this.now.series).toLowerCase()}`;
+    const old = a.series[raw];
+    const e = this.seriesEntry();
+    if (old && old !== e) {
+      e.ms += old.ms || 0; e.n += old.n || 0; e.first = Math.min(e.first, old.first || e.first);
+      for (const x of old.eps || []) if (!e.eps.includes(x)) e.eps.push(x);
+      delete a.series[raw];
+    }
+    void hit;
+  }
+
+  addTime(ms) {
+    const a = this.data();
+    const d = dayKey();
+    a.mins[d] = Math.round(((a.mins[d] || 0) + ms / 60000) * 100) / 100;
+    const e = this.seriesEntry();
+    e.ms += ms; e.last = Date.now();
+    if (Object.keys(a.mins).length > KEEP_DAYS) for (const k of Object.keys(a.mins).sort().slice(0, -KEEP_DAYS)) delete a.mins[k];
+    const all = Object.entries(a.series);
+    if (all.length > 1500) { all.sort((x, y) => (y[1].last || 0) - (x[1].last || 0)); for (const [k] of all.slice(1500)) delete a.series[k]; }
   }
 
   save() {
     const n = this.now;
     const a = this.data();
+    const se = this.seriesEntry();
+    const epKey = `${n.season || 0}x${n.ep || 0}`;
+    if (!se.eps.includes(epKey)) { se.eps.push(epKey); if (se.eps.length > 2000) se.eps.shift(); }
+    se.n++;
     const entry = { series: n.name || n.series, ep: n.ep || 0, season: n.season || 0, site: n.site, at: Date.now(), cover: n.cover || '', url: n.url || '' };
     a.recent = [entry, ...a.recent.filter((x) => !(x.series === entry.series && x.ep === entry.ep && x.season === entry.season))].slice(0, 3);
-    const day = new Date().toISOString().slice(0, 10);
+    const day = dayKey();
     a.days[day] = (a.days[day] || 0) + 1;
-    for (const k of Object.keys(a.days).sort().slice(0, -30)) delete a.days[k];
+    for (const k of Object.keys(a.days).sort().slice(0, -KEEP_DAYS)) delete a.days[k];
     a.total = (a.total || 0) + 1;
     this.d.store.saveSoon();
   }
 
-  today() { return this.data().days[new Date().toISOString().slice(0, 10)] || 0; }
+  today() { return this.data().days[dayKey()] || 0; }
   recent() { return this.data().recent; }
   current() { return this.now && this.now.live ? this.now : null; }
 }
 
-module.exports = { AnimeWatch, BROWSER };
+module.exports = { AnimeWatch, BROWSER, dayKey };

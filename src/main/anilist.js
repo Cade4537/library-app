@@ -9,6 +9,7 @@ const PIN = 'https://anilist.co/api/v2/oauth/pin';
 
 const MEDIA_FIELDS = `
   id idMal siteUrl format status episodes duration season seasonYear averageScore popularity genres isAdult
+  tags { name rank isGeneralSpoiler isMediaSpoiler }
   title { romaji english userPreferred }
   coverImage { extraLarge large color }
   bannerImage
@@ -201,6 +202,7 @@ function slim(e) {
     avg: m.averageScore || 0,
     popularity: m.popularity || 0,
     genres: m.genres || [],
+    tags: animeTags(m.tags),
     studio: (m.studios && m.studios.nodes && m.studios.nodes[0] && m.studios.nodes[0].name) || '',
     description: String(m.description || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/\n{3,}/g, '\n\n').trim(),
     next: m.nextAiringEpisode ? { episode: m.nextAiringEpisode.episode, at: m.nextAiringEpisode.airingAt * 1000 } : null,
@@ -208,4 +210,9 @@ function slim(e) {
   };
 }
 
-module.exports = { AniList };
+// 0.31.0: the tags that describe a show best (like Isekai or Time Travel), without spoilers.
+function animeTags(list) {
+  return (list || []).filter((t) => t && !t.isGeneralSpoiler && !t.isMediaSpoiler && (t.rank || 0) >= 55).sort((a, b) => (b.rank || 0) - (a.rank || 0)).slice(0, 10).map((t) => t.name);
+}
+
+module.exports = { AniList, animeTags };

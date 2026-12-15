@@ -9,7 +9,7 @@ This page lists everything it reads, stores and sends, so you can check for your
 - **Installed games and apps:** launcher folders and settings files (Steam, Epic, GOG, Ubisoft, EA, Battle.net, Xbox and Microsoft Store, Riot, Rockstar, CurseForge and others), the Windows list of installed programs, and Start menu shortcuts.
 - **Running programs:** which game is running and whether it has a visible window, to count hours played. It only checks programs in your library.
 - **Now playing:** the song title, artist, album art and position that Windows itself shows for media apps (Apple Music, Spotify, browsers).
-- **Anime in your browser** (if "Anime you watch in your browser" is on): the title and position Windows shows for what a browser tab plays, and the window titles of open browser windows, only to tell whether one of your watch sites is playing and which show and episode. Page contents, addresses and browsing history are never read. The show's name is looked up on AniList for its proper name and cover. The last 3 episodes and a daily count are saved in library.json.
+- **Anime in your browser** (if "Anime you watch in your browser" is on): the title and position Windows shows for what a browser tab plays, and the window titles of open browser windows, only to tell whether one of your watch sites is playing and which show and episode. Page contents, addresses and browsing history are never read. The show's name is looked up on AniList for its proper name and cover. Saved in library.json: the last 3 episodes, how many episodes and minutes you watched each day, and each show you watched (its AniList name, cover, genres, tags and your time with it), for Statistics.
 - **Your controller:** button presses from Xbox style controllers, read through Windows (XInput), so the guide can open from the controller. Only the controller is read.
 - **SteelSeries Sonar** (only if you use it): Sonar's volume settings, through GG's local control server on this PC (127.0.0.1).
 - **Drive space and game folder sizes,** for the Storage page.
@@ -26,10 +26,13 @@ This page lists everything it reads, stores and sends, so you can check for your
 
 ## What it stores, and where
 
-Everything stays in `%APPDATA%\Crimson Vault` on your PC:
+Everything stays in `%APPDATA%\library-app` on your PC:
 
 - `library.json`: your library, categories, notes, ratings, hours played and settings. Keys, tokens and sign ins in it are **encrypted** with Windows' protection for your user account, so another Windows user or a copy of the file on another PC cannot read them.
 - `covers` and `icons`: cached cover art.
+- `backups`: dated copies of library.json (the last 7 days, and one before each update), plus a copy of the key Windows uses to unlock your saved sign ins (itself locked to your Windows account), so an interrupted update cannot reset you.
+- `prefs-mirror.json`: a copy of your in-app preferences (key binds, layout, filters), put back if they are lost. It holds no keys or sign ins.
+- Statistics: minutes played, watched and listened per day (about the last 400 days), in library.json.
 - `diagnostics.log`: start, crash and memory notes for troubleshooting (kept under 1 MB, never sent anywhere).
 - Sign in sessions for Steam, Epic, Xbox, AniList, Ubisoft and Xbox Remote Play, each in its own separate browser storage.
 

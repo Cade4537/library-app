@@ -2,6 +2,30 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
+// 0.31.0: your preferences (key binds, layout, filters) live in this window's Local Storage, which an
+// update that had to force the app closed could lose. They are mirrored to a file by the app; if
+// Local Storage comes back empty, they are put back before the page reads them.
+try {
+  const MARK = 'cv.mirror';
+  const mirror = ipcRenderer.sendSync('prefs:mirrorGet') || {};
+  if (localStorage.getItem(MARK) == null && Object.keys(mirror).length) {
+    for (const [k, v] of Object.entries(mirror)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
+  }
+  localStorage.setItem(MARK, '1');
+  let last = '';
+  const snap = () => {
+    try {
+      const o = {};
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== MARK) o[k] = localStorage.getItem(k); }
+      const text = JSON.stringify(o);
+      if (text !== last) { last = text; ipcRenderer.send('prefs:mirror', o); }
+    } catch {}
+  };
+  setTimeout(snap, 3000);
+  setInterval(snap, 15000);
+  window.addEventListener('beforeunload', snap);
+} catch {}
+
 contextBridge.exposeInMainWorld('library', {
   get: call('library:get'),
   rescan: call('library:rescan'),
@@ -132,6 +156,8 @@ contextBridge.exposeInMainWorld('library', {
   ubisoftSignOut: call('auth:ubisoftSignOut'),
   ubisoftRefresh: call('auth:ubisoftRefresh'),
   sessions: call('stats:sessions'),
+  statsDays: call('stats:days'),
+  statsAnime: call('stats:anime'),
   focusGame: call('item:focus'),
   setFullscreen: call('app:setFullscreen'),
   onFriends: (cb) => ipcRenderer.on('friends:state', (_e, s) => cb(s)),

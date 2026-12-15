@@ -1,8 +1,14 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, Tray, Menu, globalShortcut, Notification, nativeImage } = require('electron');
+// Keep data in the same folder even if the app's display name changes later. 0.31.0: this runs first,
+// before anything reads the data folder (the graphics setting used to be read from the wrong one).
+app.setPath('userData', require('path').join(app.getPath('appData'), 'library-app'));
+const { DataGuard } = require('./src/main/dataguard');
+const dataGuard = new DataGuard(app.getPath('userData'));
+dataGuard.restoreLocalState();
 const { DiscordRpc } = require('./src/main/discordRpc');
 const { DiscordVoice } = require('./src/main/discordVoice');
 const { GgDeals } = require('./src/main/ggdeals');
-const { AnimeWatch, BROWSER: BROWSER_APP } = require('./src/main/animewatch');
+const { AnimeWatch, BROWSER: BROWSER_APP, dayKey } = require('./src/main/animewatch');
 let animeSites = [];
 let ggDeals = null;
 const { StreamView } = require('./src/main/streamView');
@@ -57,8 +63,6 @@ const { Qol } = require('./src/main/qol');
 const { openRemotePlayWindow, openXboxAppAndConnect } = require('./src/main/remoteplay');
 const XBOX_APP_AUMID = 'Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App';
 
-// Keep data in the same folder even if the app's display name changes later.
-app.setPath('userData', path.join(app.getPath('appData'), 'library-app'));
 
 let win = null;
 let store = null;
@@ -210,7 +214,7 @@ const monthKey = () => new Date().toISOString().slice(0, 7);
 function musicData() {
   const d = store.data;
   if (!d.music || typeof d.music !== 'object') d.music = {};
-  for (const k of ['songs', 'artists', 'months']) if (!d.music[k] || typeof d.music[k] !== 'object') d.music[k] = {};
+  for (const k of ['songs', 'artists', 'months', 'days']) if (!d.music[k] || typeof d.music[k] !== 'object') d.music[k] = {};
   return d.music;
 }
 function trimMusic(m) {
@@ -236,6 +240,10 @@ function musicTick() {
     musicNow.lastPos = posNow;
     musicNow.ms += 5000;
     const m = musicData();
+    // 0.31.0: minutes listened each day, for the Statistics calendar.
+    const dk = dayKey();
+    m.days[dk] = Math.round(((m.days[dk] || 0) + 5 / 60) * 100) / 100;
+    if (Object.keys(m.days).length > 400) for (const k of Object.keys(m.days).sort().slice(0, -400)) delete m.days[k];
     if (!musicNow.counted && musicNow.ms >= 30000) {
       musicNow.counted = true;
       const song = m.songs[key] || (m.songs[key] = { t: st.title, a: artist, n: 0, ms: 0 });
@@ -1159,12 +1167,52 @@ function registerIpc() {
   ipcMain.handle('anime:sites', (_e, list) => { animeSites = (Array.isArray(list) ? list : []).slice(0, 40).map((x) => ({ domain: String(x.domain || '').slice(0, 80), name: String(x.name || '').slice(0, 60) })).filter((x) => x.domain); });
   ipcMain.handle('anime:recent', () => (animeWatch ? { recent: animeWatch.recent(), today: animeWatch.today(), now: animeWatch.current() } : null));
   ipcMain.handle('presence:hint', (_e, hint) => { uiHint = hint && typeof hint === 'object' ? hint : {}; updateMusicPresence(); updatePresence(); });
+  // 0.31.0: minutes played, watched and listened for each day (games come from play sessions, kept
+  // as daily totals too so days stay after old sessions are trimmed).
+  ipcMain.handle('stats:days', () => {
+    const d = store.data;
+    if (!d.gameDays || typeof d.gameDays !== 'object') d.gameDays = {};
+    const fresh = {};
+    let oldest = Infinity;
+    for (const x of d.sessions || []) {
+      if (!(x.e > x.s)) continue;
+      oldest = Math.min(oldest, x.s);
+      let t = x.s;
+      while (t < x.e) {
+        const day = new Date(t); day.setHours(24, 0, 0, 0);
+        const end = Math.min(x.e, day.getTime());
+        const k = dayKey(t);
+        fresh[k] = (fresh[k] || 0) + (end - t) / 60000;
+        t = end;
+      }
+    }
+    // Days the sessions still fully cover are recounted; older days keep their saved total.
+    const from = oldest === Infinity ? '9999' : dayKey(oldest);
+    for (const k of Object.keys(d.gameDays)) if (k > from) delete d.gameDays[k];
+    for (const [k, v] of Object.entries(fresh)) if (k > from || !d.gameDays[k]) d.gameDays[k] = Math.round(v * 10) / 10;
+    const keys = Object.keys(d.gameDays).sort();
+    for (const k of keys.slice(0, -400)) delete d.gameDays[k];
+    const anime = (d.anime && d.anime.mins) || {};
+    const eps = (d.anime && d.anime.days) || {};
+    const music = (d.music && d.music.days) || {};
+    const out = {};
+    for (const k of new Set([...Object.keys(d.gameDays), ...Object.keys(anime), ...Object.keys(music)])) {
+      out[k] = { g: d.gameDays[k] || 0, a: anime[k] || 0, m: music[k] || 0, e: eps[k] || 0 };
+    }
+    store.saveSoon();
+    return out;
+  });
+  ipcMain.handle('stats:anime', () => {
+    const a = (store.data.anime && store.data.anime.series) || {};
+    return Object.values(a).map((x) => ({ id: x.id || 0, name: x.name, cover: x.cover || '', url: x.url || '', genres: x.genres || [], tags: x.tags || [], format: x.format || '', year: x.year || 0, total: x.total || 0, eps: (x.eps || []).length, n: x.n || 0, min: Math.round((x.ms || 0) / 60000), first: x.first || 0, last: x.last || 0 }));
+  });
   ipcMain.handle('music:stats', () => {
     const m = musicData();
     const mo = m.months[monthKey()] || { songs: {}, artists: {}, ms: 0 };
     const top = (obj, by) => Object.values(obj).sort((a, b) => (b[by] || 0) - (a[by] || 0)).slice(0, 60);
     return {
       songs: top(m.songs, 'n'), artists: top(m.artists, 'n'),
+      albums: Object.values(m.albums || {}).sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 12).map((x) => ({ t: x.t, a: x.a, n: x.n, songs: (x.songs || []).length })),
       totalMs: Object.values(m.artists).reduce((t, x) => t + (x.ms || 0), 0),
       plays: Object.values(m.songs).reduce((t, x) => t + (x.n || 0), 0),
       month: {
@@ -1249,7 +1297,15 @@ function registerIpc() {
 
   ipcMain.handle('update:get', () => updater.state);
   ipcMain.handle('update:check', () => updater.check());
-  ipcMain.handle('update:install', () => updater.install());
+  ipcMain.handle('update:install', async () => {
+    // Save everything and write Electron's storage to disk before the installer closes the app.
+    try { if (playtime) playtime.flushSessions(); if (store) store.saveNow(); dataGuard.flush(require('electron').session); } catch {}
+    await new Promise((r) => setTimeout(r, 600));
+    return updater.install();
+  });
+  // Preferences mirror (see dataguard.js): read once by the window's preload, written as they change.
+  ipcMain.on('prefs:mirrorGet', (e) => { e.returnValue = dataGuard.mirrorGet(); });
+  ipcMain.on('prefs:mirror', (_e, obj) => dataGuard.mirrorSet(obj));
 
   ipcMain.handle('media:get', () => media.state);
   ipcMain.handle('media:command', (_e, cmd) => media.command(cmd));
@@ -1449,8 +1505,17 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(OWN_PERMS.includes(perm)));
     session.defaultSession.setPermissionCheckHandler((_wc, perm) => OWN_PERMS.includes(perm));
     store = new Store(path.join(app.getPath('userData'), 'library.json'));
+    store.guard = dataGuard;
     store.load();
     store.onChange = pushUpdate;
+    // 0.31.0: dated backups, and a copy of the sign in key once it is known to work.
+    dataGuard.backupLibrary(store.file, app.getVersion(), store.data.appVersion);
+    if (store.data.appVersion !== app.getVersion()) { store.data.appVersion = app.getVersion(); store.saveSoon(); }
+    if (!store.unreadable.length) dataGuard.backupLocalState();
+    else diag.log(`sign ins could not be unlocked: ${store.unreadable.join(', ')}`);
+    if (store.restoredFrom) diag.log(`library.json was unreadable; restored from ${store.restoredFrom}`);
+    setInterval(() => dataGuard.flush(session), 3 * 60 * 1000);
+    if (store.restoredFrom || dataGuard.restored.length) setTimeout(() => sendTo('toast', { text: store.restoredFrom ? 'Your library file was damaged, so Crimson Vault restored it from a backup.' : 'Crimson Vault put your saved sign ins back after they went missing.' }), 5000);
     covers = new CoverService({ store, cacheDir: app.getPath('userData'), getFileIcon: (p, o) => app.getFileIcon(p, o) });
     await covers.init();
     updater = new Updater((s) => sendTo('update:state', s));
@@ -1570,6 +1635,7 @@ if (!app.requestSingleInstanceLock()) {
     rpcAnime.set(null); rpcAnime.close();
     if (discordVoice) discordVoice.close();
     if (store) store.saveNow();
+    dataGuard.flush(require('electron').session);
     if (media) { media.enabled = false; media.stop(); }
     if (playtime) playtime.stop();
   });
