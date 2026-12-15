@@ -79,7 +79,9 @@ class AniList {
     if (!this.configured) return { configured: false, entries: [] };
     // The last list is kept on disk, so the page opens instantly and still works offline.
     if (!this.cache && this.store.data.animeCache && this.store.data.animeCache.forUser === (this.user || '').toLowerCase()) { this.cache = this.store.data.animeCache.data; this.last = this.store.data.animeCache.at || 0; }
-    if (!force && this.cache && Date.now() - this.last < 10 * 60 * 1000) return this.cache;
+    // A list saved before tags existed (0.31.0) is fetched again once, so the tag filters fill in.
+    const old = this.cache && this.cache.entries && this.cache.entries.length && !('tags' in this.cache.entries[0]);
+    if (!force && !old && this.cache && Date.now() - this.last < 10 * 60 * 1000) return this.cache;
     // Signed in: use the account's own id, which also shows a private list.
     const vars = this.token && this.s.anilistAuth.userId ? { id: this.s.anilistAuth.userId } : { name: this.user };
     const d = await this.gql(LIST_QUERY, vars, !!this.token);

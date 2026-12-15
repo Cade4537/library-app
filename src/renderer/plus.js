@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.32.5': ['Anime page: every genre and tag in the tab you are on, with how many shows have it. Click one (like Isekai) to see only those, click again or Clear filter to go back', 'The search box finds tags too'],
   '0.32.4': ['Themes now reach the guide too, in the app and over games: Tiles is a squared frosted slab, Wave a pane of blue glass, Fusion lets your last game glow through, and Blueprint is a drawing sheet with corner marks', 'Changing the theme or accent in the app updates the guide over games right away'],
   '0.32.3': ['Fixed: the manga reader (and the Xbox Remote Play stream) sat off to one side when the app was zoomed in or out', 'The reader page now fills its whole panel, edge to edge'],
   '0.32.2': ['Five themes: Classic, Tiles, Wave, Fusion and Blueprint, in Settings, Look and in the guide', 'New accent colors: Emerald, Violet, Azure, Pink and Gold', 'The manga reader is a panel on the right of the window (a quarter of it; drag the edge to resize) that stays while you use the rest of the app', 'Go to: open any reading site straight away, and a switch for sites that update AniList themselves', "What's new lists every release, newest first, with full notes from GitHub, and marks the ones you skipped"],

@@ -219,10 +219,11 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.32.4: themes in the guide
+## What's new in 0.32.5: genres and tags on the Anime page
 
-- The guide follows your theme, both inside the app and over games. **Tiles**: a squared, frosted slab with an accent strip on top and white focus rings. **Wave**: a rounded pane of blue glass with light, airy type. **Fusion**: your last game's art glows through the glass. **Blueprint**: a grid paper sheet with corner marks and plan style labels. **Classic** stays as it was.
-- Changing the theme or accent color in the app updates the guide over games right away.
+- Under the tabs on the Anime page, **Genres** and **Tags** list every one in the tab you are on, with how many shows have it, so you can see what is there at a glance. Click one (like Isekai) to show only those; click it again, or Clear filter, to go back. The most common 18 tags show first, with All tags for the rest.
+- The search box finds tags as well as titles and genres.
+- A list saved before tags existed is fetched again once, so the tags fill in.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

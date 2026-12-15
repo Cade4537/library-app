@@ -2,6 +2,11 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.32.4: themes in the guide
+
+- The guide follows your theme, both inside the app and over games. **Tiles**: a squared, frosted slab with an accent strip on top and white focus rings. **Wave**: a rounded pane of blue glass with light, airy type. **Fusion**: your last game's art glows through the glass. **Blueprint**: a grid paper sheet with corner marks and plan style labels. **Classic** stays as it was.
+- Changing the theme or accent color in the app updates the guide over games right away.
+
 ## What's new in 0.32.3: the reader lines up
 
 - Fixed: with the app zoomed (Ctrl and + or -, or Settings, Zoom), the manga reader's page sat off to the side of its panel, and the Xbox Remote Play stream could too. Both now line up at every zoom level and follow zoom changes right away.
