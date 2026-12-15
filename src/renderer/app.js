@@ -92,6 +92,7 @@ const S = {
 
 function indexLibrary(snap) {
   S.lib = snap;
+  if (S.theme === 'fusion' && typeof fusionArt === 'function') setTimeout(fusionArt, 0);
   S.byId = new Map(snap.items.map((i) => [i.id, i]));
   S.cats = new Map(snap.categories.map((c) => [c.id, c]));
   S.kids = new Map();
@@ -1618,6 +1619,11 @@ function buildSettingsPage() {
     } }, h('span', {}, a.name));
     return b;
   }));
+  const themeRow = h('div', { class: 'theme-picks' }, Object.entries(THEMES).map(([k, t]) => {
+    const b = h('button', { class: `theme-pick tp-${k}` + (S.theme === k ? ' on' : ''), onclick: () => { applyTheme(k); themeRow.querySelectorAll('.theme-pick').forEach((x) => x.classList.toggle('on', x === b)); } },
+      h('span', { class: 'tp-prev' }, h('i'), h('i'), h('i')), h('b', {}, t.name), h('span', { class: 'help' }, t.blurb));
+    return b;
+  }));
   const sizeRange = h('input', { type: 'range', min: '120', max: '260', step: '10', value: String(S.size) });
   sizeRange.addEventListener('input', () => { S.size = +sizeRange.value; prefs.set('size', S.size); document.documentElement.style.setProperty('--card-w', `${S.size}px`); renderFilters(); });
 
@@ -1788,6 +1794,7 @@ function buildSettingsPage() {
           h('div', { class: 'help' }, 'From the same Discord application page (Reset Secret shows it). Kept encrypted on this PC. Also add http://127.0.0.1 under OAuth2, Redirects there and save; Discord requires it for the sign in.')),
         h('div', { class: 'field' }, h('div', { class: 'row' }, vcBtn), vcStatus)),
       h('div', { class: 'section-label' }, 'Look'),
+      h('div', { class: 'field' }, h('label', {}, 'Theme'), h('div', { class: 'help' }, 'How the whole app looks. Your accent color works with every theme.'), themeRow),
       h('div', { class: 'field' }, h('label', {}, 'Accent color'), accentRow),
       h('div', { class: 'field' }, h('label', {}, 'Card size'), h('label', { class: 'size-ctl wide' }, icon('image'), sizeRange)),
       h('div', { class: 'field' }, toggleRow('Play trailers on game pages', 'A muted trailer plays behind the top of a game\'s details', prefs.get('trailers', true), (v) => prefs.set('trailers', v))),

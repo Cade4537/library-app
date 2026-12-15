@@ -10,7 +10,39 @@ const ACCENTS = {
   blood: { name: 'Blood', c: '#a3101e', hover: '#c21a2b' },
   ember: { name: 'Ember', c: '#f0452a', hover: '#ff6347' },
   rose: { name: 'Rose', c: '#ff4d7a', hover: '#ff7097' },
+  // 0.32.2: beyond red.
+  emerald: { name: 'Emerald', c: '#16a34a', hover: '#22c55e' },
+  violet: { name: 'Violet', c: '#8b5cf6', hover: '#a78bfa' },
+  azure: { name: 'Azure', c: '#2f7cf6', hover: '#5b9bff' },
+  pink: { name: 'Pink', c: '#e8479a', hover: '#f472b6' },
+  gold: { name: 'Gold', c: '#e0a100', hover: '#f5b818' },
 };
+
+// ---------- 0.32.2: themes (the look of the whole app; colors stay your accent) ----------
+const THEMES = {
+  classic: { name: 'Classic', blurb: 'The original: deep black, soft glow, rounded cards.' },
+  tiles: { name: 'Tiles', blurb: 'Square tiles, a frosted top bar and a bright white focus ring you can follow from the couch.' },
+  wave: { name: 'Wave', blurb: 'A slow tide of light on deep blue, glass panels and airy type. Cards rise toward you when chosen.' },
+  fusion: { name: 'Fusion', blurb: 'The best of both: the last game you played glows behind everything, with crisp tiles and a sharp focus ring on top.' },
+  blueprint: { name: 'Blueprint', blurb: 'Your vault as a technical drawing: grid paper, measured lines, corner marks and labels like a plan.' },
+};
+function applyTheme(key) {
+  const k = THEMES[key] ? key : 'classic';
+  S.theme = k;
+  prefs.set('theme', k);
+  for (const t of Object.keys(THEMES)) document.body.classList.toggle(`theme-${t}`, t === k);
+  fusionArt();
+}
+// Fusion: the art of the game you played last, blurred far behind the app.
+function fusionArt() {
+  const root = document.documentElement.style;
+  if (S.theme !== 'fusion' || !S.lib) { root.removeProperty('--fusion-art'); return; }
+  const last = S.lib.items.filter((it) => it.kind === 'game' && it.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed)[0];
+  if (!last) { root.removeProperty('--fusion-art'); return; }
+  const set = (u) => { if (u && /^(https|file|data):/i.test(u)) root.setProperty('--fusion-art', `url("${u.replace(/"/g, '%22')}")`); };
+  const u = heroUrlFor(last, (info) => set(info && info.hero));
+  set(u || (last.cover && String(last.cover)));
+}
 
 function applyAccent(key) {
   const a = ACCENTS[key] || ACCENTS.crimson;
@@ -42,7 +74,8 @@ function syncEmbed(kind, hostSel, viewType, send) {
   if (!api || !send) return;
   const clear = !S.modals.length && !document.querySelector('#menuRoot .menu') && !S.guideOpen;
   const host = $(hostSel);
-  const on = S.view.type === viewType && clear && host && !host.closest('[hidden]') && (kind !== 'stream' || (S.stream && S.stream.open));
+  // The reader is docked beside every page, so it follows its box whatever page is open.
+  const on = (viewType === '*' || S.view.type === viewType) && clear && !S.tv && host && !host.closest('[hidden]') && !document.body.classList.contains('dock-drag') && (kind !== 'stream' || (S.stream && S.stream.open));
   if (!on) {
     if (embedShown[kind]) { send(null); embedShown[kind] = false; }
     return;
@@ -54,7 +87,7 @@ function syncEmbed(kind, hostSel, viewType, send) {
 function syncDiscord() {
   syncEmbed('stream', '#streamHost', 'remoteplay', api && api.streamBounds);
   // 0.32.1: the manga reader, laid over the Manga page.
-  syncEmbed('reader', '#readerHost', 'manga', api && api.readerBounds);
+  syncEmbed('reader', '#readerHost', '*', api && api.readerBounds);
 }
 
 
@@ -141,6 +174,8 @@ function tvJumpRow(delta) {
 
 function wireFeatures() {
   applyAccent(S.accent);
+  applyTheme(prefs.get('theme', 'classic'));
+  setInterval(fusionArt, 60 * 1000);
   document.body.classList.toggle('side-collapsed', !!S.sideCollapsed);
   $('#sideToggle').addEventListener('click', () => toggleGuide());
   $('#guideBack').addEventListener('mousedown', () => closeGuide());

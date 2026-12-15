@@ -2,7 +2,7 @@
    setView, launch, openDetails, openMenu, showToast, surprise, openSettings, spatial, setTV, fillEl, hashHue, render, syncDiscord,
    childrenOf, descendants, catPath, categoryMenu, newCategory, dropTarget, addManual, smartList, smartEditor, matchSmart,
    groupMinutes, NP, sendMedia, openAppleMusic, powerMenu, keepFocus, tile, renderLibraryOverview, STATUS_NAMES, clockText,
-   confirmBox, ACCENTS, applyAccent */
+   confirmBox, ACCENTS, applyAccent, THEMES, applyTheme */
 // 0.12.1: the guide (an Xbox style menu that slides over any page), the Library tabs,
 // and the Surprise me page.
 
@@ -175,6 +175,8 @@ function guideQuick() {
     toggle('q:lyrics', 'Song lyrics (LRCLIB)', prefs.get('lyricsOptIn', false), (v) => prefs.set('lyricsOptIn', v)),
     toggle('q:rpc', 'Show on Discord', S.lib.settings.discordPresence !== false, (v) => api.updateSettings({ discordPresence: v })),
     toggle('q:rpcm', 'Music on Discord', S.lib.settings.discordPresence !== false && (S.lib.settings.discordMusic || 'always') !== 'off', (v) => api.updateSettings({ discordMusic: v ? 'always' : 'off' })),
+    h('div', { class: 'gd-label' }, 'Theme'),
+    h('div', { class: 'gd-themes' }, Object.entries(THEMES).map(([k, t]) => h('button', { class: 'chip' + (S.theme === k ? ' on' : ''), 'data-k': `th:${k}`, onclick: () => { applyTheme(k); renderGuide(); } }, t.name))),
     h('div', { class: 'gd-label' }, 'Accent'),
     h('div', { class: 'gd-accents' }, Object.entries(ACCENTS).map(([k, a]) => h('button', { class: 'gd-swatch' + (S.accent === k ? ' on' : ''), 'data-k': `a:${k}`, title: a.name, style: `--c:${a.c}`, onclick: () => { applyAccent(k); renderGuide(); } }))),
     h('div', { class: 'gd-label' }, 'Power'),

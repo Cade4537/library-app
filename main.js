@@ -1327,6 +1327,30 @@ function registerIpc() {
 
   ipcMain.handle('update:get', () => updater.state);
   ipcMain.handle('update:check', () => updater.check());
+  // 0.32.2: release notes for What's new, from the README (latest) and CHANGELOG.md (the rest) on GitHub.
+  let changelogCache = null;
+  ipcMain.handle('app:changelog', async () => {
+    if (changelogCache && Date.now() - changelogCache.at < 60 * 60 * 1000) return changelogCache.data;
+    const get = async (f) => { const r = await fetch(`https://raw.githubusercontent.com/Cade4537/library-app/main/${f}`, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`GitHub answered ${r.status}`); return r.text(); };
+    try {
+      const [readme, log] = await Promise.all([get('README.md'), get('CHANGELOG.md')]);
+      const out = [];
+      for (const text of [readme, log]) {
+        const parts = text.split(/^## What's new in /m).slice(1);
+        for (const p of parts) {
+          const head = p.split('\n')[0];
+          const m = /^(\d+\.\d+\.\d+)(?::\s*(.*))?/.exec(head);
+          if (!m || out.some((x) => x.v === m[1])) continue;
+          const body = p.split('\n').slice(1).join('\n').split(/^(?:## |Older releases are in )/m)[0].trim();
+          out.push({ v: m[1], title: (m[2] || '').trim(), body: body.slice(0, 8000) });
+        }
+      }
+      const num = (v) => v.split('.').map(Number);
+      out.sort((a, b) => { const x = num(a.v), y = num(b.v); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; });
+      changelogCache = { at: Date.now(), data: { ok: true, releases: out } };
+      return changelogCache.data;
+    } catch (e) { return { ok: false, error: e.message, releases: [] }; }
+  });
   ipcMain.handle('update:install', async () => {
     // Save everything and write Electron's storage to disk before the installer closes the app.
     try { if (playtime) playtime.flushSessions(); if (store) store.saveNow(); dataGuard.flush(require('electron').session); } catch {}

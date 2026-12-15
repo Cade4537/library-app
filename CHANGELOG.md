@@ -2,6 +2,13 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.32.1: reading inside the app
+
+- Read now opens the series **inside the main window**, on the Manga page, instead of a separate window. A reader bar on top has back and forward, reload, the series and the chapter you are on, buttons to mark a chapter read, full screen (F11), open the page in your browser, pop it out into its own window, and close.
+- **Your list** takes you back to the Manga page while the page you were reading stays open; **Continue reading** brings it back where you were, and so does coming back to the Manga page from anywhere else.
+- Under **Reading sites, Read opens**, choose Inside Crimson Vault (the default), Its own window, or My browser. Shift+click Read uses your browser for that one time.
+- Opening a series from the phone remote opens it inside the app and brings the window to the front.
+
 ## What's new in 0.32.0: Manga, manhwa and manhua
 
 - A **Manga** page (in the menu, the hub and the guide) with your AniList reading list: Reading, Plan to read, Completed, Paused and Dropped. Filter by type (manga, manhwa, manhua, light novel) and by any genre or tag, and search AniList to add a series.

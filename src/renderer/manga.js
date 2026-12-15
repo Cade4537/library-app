@@ -36,7 +36,19 @@ function mgOpen(e, t, other) {
   // Shift+click: the browser, or (when the browser is your choice) inside Crimson Vault.
   const mode = other ? (mgMode() === 'browser' ? 'inapp' : 'browser') : mgMode();
   S.readerHidden = false;
-  api.mangaOpen(t.url, { mediaId: e.mediaId, title: e.title, progress: e.progress, chapters: e.chapters, cover: e.cover }, { mode });
+  api.mangaOpen(t.url, { mediaId: e.mediaId, title: e.title, progress: e.progress, chapters: e.chapters, cover: e.cover }, { mode, track: prefs.get('readerAutoSave', true) });
+}
+// 0.32.2: straight into a site, to browse it yourself (sites with their own AniList sync update it).
+function mgSiteHome(s) {
+  if (s.custom) { try { return new URL(String(s.template).replace(/\{title\}/g, '')).origin; } catch { return ''; } }
+  return s.domain ? `https://${s.domain === 'amazon.com' ? 'www.amazon.com/kindle-dbs/storefront' : s.domain}` : '';
+}
+function mgGoSite(s, other) {
+  const url = mgSiteHome(s);
+  if (!url) return;
+  const mode = other ? (mgMode() === 'browser' ? 'inapp' : 'browser') : mgMode();
+  S.readerHidden = false;
+  api.mangaOpen(url, null, { mode });
 }
 function mgReadButton(e) {
   const ts = e.targets || [];
@@ -54,7 +66,8 @@ async function mgStep(e, d) {
   const r = await api.mangaSave(e.mediaId, { progress: Math.max(0, e.progress + d), status: e.status === 'PLANNING' && d > 0 ? 'CURRENT' : undefined });
   if (!r.ok) { showToast(r.error, 'error'); return; }
   e.progress = r.entry.progress; e.status = r.entry.status;
-  renderMangaPage(true);
+  if (S.view.type === 'manga') renderMangaPage(true);
+  if (S.reader && S.reader.open) mgDockRender();
 }
 
 function mgCard(e, canEdit) {
@@ -97,7 +110,10 @@ function mgSitesEditor() {
         h('div', { class: 'row', style: { gap: '8px' } }, name, link, h('button', { class: 'btn', onclick: addCustom }, icon('plus'), 'Add'))),
       h('div', { class: 'field', style: { marginTop: '12px' } }, h('label', {}, 'Read opens'),
         h('div', { class: 'seg' }, [['inapp', 'Inside Crimson Vault'], ['window', 'Its own window'], ['browser', 'My browser']].map(([k, n]) => h('button', { class: mgMode() === k ? 'on' : '', onclick: () => { prefs.set('readerMode', k); mgSendSites(); draw(); } }, n))),
-        h('div', { class: 'help' }, 'Inside Crimson Vault and its own window save your chapter to AniList after 90 seconds on it. Shift+click Read to use your browser instead.')));
+        h('div', { class: 'help' }, 'Shift+click Read to use your browser instead.')),
+      h('label', { class: 'toggle-row', style: { marginTop: '10px' } },
+        h('input', { type: 'checkbox', checked: prefs.get('readerAutoSave', true), onchange: (ev) => prefs.set('readerAutoSave', ev.target.checked) }),
+        h('span', {}, h('b', {}, 'Save my chapter to AniList'), h('span', { class: 'help' }, ' After 90 seconds on a chapter past your progress. Turn it off if your reading site updates AniList itself.'))));
   };
   draw();
   return box;
@@ -110,12 +126,13 @@ function renderMangaPage(force) {
   if (!mgData.configured) {
     fillEl(box, h('div', { class: 'mg-empty' }, h('h2', {}, 'Track what you read with AniList'),
       h('p', { class: 'help' }, 'Manga, manhwa and manhua use the same AniList account as the Anime page. Connect it there, and your reading list shows up here.'),
-      h('button', { class: 'btn primary', onclick: () => setView({ type: 'anime' }) }, icon('tv'), 'Go to Anime to connect')));
+      h('button', { class: 'btn primary', onclick: () => setView({ type: 'anime' }) }, icon('tv'), 'Go to Anime to connect')),
+      h('div', { class: 'mg-go', style: { justifyContent: 'center' } }, h('span', { class: 'help' }, 'Or just go to a site:'), mgSites().map((st) => h('button', { class: 'chip', onclick: (ev) => mgGoSite(st, ev.shiftKey) }, icon('external'), mgSiteName(st)))),
+      h('details', { class: 'mg-sites' }, h('summary', {}, 'Reading sites'), mgSitesEditor()));
     return;
   }
   void force;
   const R = S.reader || { open: false };
-  if (R.open && !S.readerHidden) { fillEl(box, mgReaderLayout(R)); mgWatchHost(); setTimeout(syncDiscord, 0); return; }
   const tab = prefs.get('mangaTab', 'CURRENT');
   const kind = prefs.get('mangaKind', 'All');
   const genre = prefs.get('mangaGenre', '');
@@ -148,12 +165,13 @@ function renderMangaPage(force) {
     h('div', { class: 'mg-head' },
       h('div', { class: 'seg wrap' }, MG_TABS.map(([k, n]) => h('button', { class: tab === k ? 'on' : '', onclick: () => { prefs.set('mangaTab', k); renderMangaPage(true); } }, n, h('span', { class: 'seg-count' }, String((counts[k] || 0) + (k === 'CURRENT' ? counts.REPEATING || 0 : 0)))))),
       h('button', { class: 'icon-btn', title: 'Refresh from AniList', onclick: () => mgLoad(true) }, icon('refresh'))),
+    h('div', { class: 'mg-go' }, h('span', { class: 'help' }, 'Go to:'), mgSites().map((st) => h('button', { class: 'chip', title: `Open ${mgSiteName(st)} to browse it (Shift+click: the other way)`, onclick: (ev) => mgGoSite(st, ev.shiftKey) }, icon('external'), mgSiteName(st)))),
     h('div', { class: 'mg-filters' },
       h('div', { class: 'seg' }, MG_KINDS.map((k) => h('button', { class: kind === k ? 'on' : '', onclick: () => { prefs.set('mangaKind', k); renderMangaPage(true); } }, k))),
       h('select', { class: 'text-input mg-genre', 'aria-label': 'Genre or tag', onchange: (ev) => { prefs.set('mangaGenre', ev.target.value); renderMangaPage(true); } },
         h('option', { value: '' }, 'Any genre or tag'), genres.map((g) => h('option', { value: g, selected: g === genre }, g))),
       search),
-    R.open ? h('button', { class: 'mg-resume', onclick: () => { S.readerHidden = false; renderMangaPage(true); } },
+    R.open && S.readerHidden ? h('button', { class: 'mg-resume', onclick: () => mgDockShow(true) },
       R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : h('span', { class: 'mg-resume-ic' }, icon('book')),
       h('span', {}, h('b', {}, `Continue reading ${R.series ? R.series.title : R.title || 'where you left off'}`), h('i', {}, R.chapter ? `Chapter ${R.chapter} · ${R.host}` : R.host)), icon('chevronRight')) : null,
     mgData.error ? h('div', { class: 'help', style: { color: 'var(--accent)' } }, mgData.error) : null,
@@ -163,23 +181,70 @@ function renderMangaPage(force) {
     h('details', { class: 'mg-sites' }, h('summary', {}, 'Reading sites'), mgSitesEditor())));
 }
 
-// ---------- the reader, inside the window ----------
+// ---------- the reader, docked beside the page ----------
+// 0.32.2: the reader is a panel on the right of the window (a quarter of it to start; drag its edge to
+// resize). It stays while you use the rest of the app. Hide tucks it away; the pill brings it back.
+const DOCK_MIN = 300;
+function mgDockWidth() {
+  const saved = Number(prefs.get('readerDockW', 0));
+  const w = saved || Math.round(window.innerWidth * 0.25);
+  return Math.max(DOCK_MIN, Math.min(Math.round(window.innerWidth * 0.7), w));
+}
+function mgDockShow(on) { S.readerHidden = !on; mgDockRender(); if (S.view.type === 'manga') renderMangaPage(true); }
+function mgDockRender() {
+  const R = S.reader || { open: false };
+  let dock = document.getElementById('readerDock');
+  let pill = document.getElementById('readerPill');
+  const show = R.open && !S.readerHidden;
+  document.body.classList.toggle('dock-on', !!show);
+  document.documentElement.style.setProperty('--dock', `${mgDockWidth()}px`);
+  if (!show) {
+    if (dock) dock.hidden = true;
+    if (R.open && S.readerHidden) {
+      if (!pill) { pill = h('button', { id: 'readerPill', class: 'rd-pill', onclick: () => mgDockShow(true) }); document.body.append(pill); }
+      pill.replaceChildren(icon('book'), h('span', {}, R.series ? R.series.title : 'Reader'), R.chapter ? h('i', {}, `Ch. ${R.chapter}`) : null);
+      pill.hidden = false;
+    } else if (pill) pill.hidden = true;
+    setTimeout(syncDiscord, 0);
+    return;
+  }
+  if (pill) pill.hidden = true;
+  if (!dock) { dock = h('aside', { id: 'readerDock', 'aria-label': 'Reader' }); document.body.append(dock); }
+  dock.hidden = false;
+  fillEl(dock, mgReaderLayout(R));
+  mgWatchHost();
+  setTimeout(syncDiscord, 0);
+}
 function mgReaderLayout(R) {
-  const btn = (ic, title, cmd, dis) => h('button', { class: 'icon-btn', title, 'aria-label': title, disabled: !!dis, onclick: () => api.readerCmd(cmd) }, icon(ic));
+  const btn = (ic, title, cmd, dis) => h('button', { class: 'icon-btn', title, 'aria-label': title, disabled: !!dis, onclick: () => (cmd === 'hide' ? mgDockShow(false) : api.readerCmd(cmd)) }, icon(ic));
   const e = R.series && mgData && (mgData.entries || []).find((x) => x.mediaId === R.series.mediaId);
   const canEdit = mgData && mgData.canEdit && e;
-  return h('div', { class: 'rd-wrap' + (R.full ? ' full' : '') },
+  const grip = h('div', { class: 'rd-grip', title: 'Drag to resize', role: 'separator', 'aria-orientation': 'vertical' });
+  grip.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    grip.setPointerCapture(ev.pointerId);
+    document.body.classList.add('dock-drag');
+    // The reader steps aside while you drag, so the mouse is not caught by the page in it.
+    api.readerBounds(null);
+    const move = (m) => { const w = Math.max(DOCK_MIN, Math.min(window.innerWidth * 0.7, window.innerWidth - m.clientX)); document.documentElement.style.setProperty('--dock', `${Math.round(w)}px`); };
+    const up = (u) => { grip.releasePointerCapture(u.pointerId); grip.removeEventListener('pointermove', move); document.body.classList.remove('dock-drag'); prefs.set('readerDockW', parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dock'), 10)); syncDiscord(); };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up, { once: true });
+  });
+  grip.addEventListener('dblclick', () => { prefs.set('readerDockW', 0); mgDockRender(); });
+  return h('div', { class: 'rd-wrap' + (R.full ? ' full' : '') }, grip,
     h('div', { class: 'rd-bar' },
-      h('button', { class: 'btn ghost rd-list', title: 'Back to your list (the page stays open)', onclick: () => { S.readerHidden = true; renderMangaPage(true); setTimeout(syncDiscord, 0); } }, icon('chevron'), 'Your list'),
-      h('div', { class: 'rd-nav' }, btn('chevron', 'Back (Alt+Left)', 'back', !R.canBack), btn('chevronRight', 'Forward (Alt+Right)', 'forward', !R.canForward), btn('refresh', 'Reload', 'reload')),
       h('div', { class: 'rd-title' },
-        R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : null,
-        h('div', {}, h('b', {}, R.series ? R.series.title : R.title || 'Reader'),
-          h('span', {}, [R.loading ? 'Loading' : '', R.chapter ? `Chapter ${R.chapter}` : '', e ? `${e.progress ? `read to ${e.progress}` : 'not started'}${e.chapters ? ` of ${e.chapters}` : ''}` : '', R.host].filter(Boolean).join(' · ')))),
+        R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : h('span', { class: 'rd-ic' }, icon('book')),
+        h('div', {}, h('b', { title: R.series ? R.series.title : R.title }, R.series ? R.series.title : R.title || 'Reader'),
+          h('span', {}, [R.loading ? 'Loading' : '', R.chapter ? `Chapter ${R.chapter}` : '', e ? `read to ${e.progress || 0}${e.chapters ? ` of ${e.chapters}` : ''}` : '', R.host].filter(Boolean).join(' · ')))),
+      h('div', { class: 'rd-tools' }, btn('chevronDown', 'Hide the reader (it keeps your place)', 'hide'), btn('close', 'Close the reader', 'close'))),
+    h('div', { class: 'rd-bar rd-bar2' },
+      h('div', { class: 'rd-nav' }, btn('chevron', 'Back (Alt+Left)', 'back', !R.canBack), btn('chevronRight', 'Forward (Alt+Right)', 'forward', !R.canForward), btn('refresh', 'Reload', 'reload')),
       canEdit ? h('div', { class: 'rd-ch' },
         h('button', { class: 'icon-btn', title: 'One chapter back', onclick: () => mgStep(e, -1) }, '−'),
-        h('button', { class: 'btn', title: 'Save that you read this chapter', onclick: () => mgStep(e, 1) }, icon('check'), R.chapter && R.chapter > e.progress ? `Mark ch. ${R.chapter} read` : 'Chapter read')) : null,
-      h('div', { class: 'rd-tools' }, btn('expand', 'Full screen (F11)', 'full'), btn('external', 'Open this page in your browser', 'browser'), btn('copy', 'Pop out into its own window', 'window'), btn('close', 'Close the reader', 'close'))),
+        h('button', { class: 'btn sm-btn', title: 'Save that you read this chapter', onclick: () => mgStep(e, 1) }, icon('check'), R.chapter && R.chapter > e.progress ? `Ch. ${R.chapter} read` : '+1')) : null,
+      h('div', { class: 'rd-tools' }, btn('expand', 'Full screen (F11)', 'full'), btn('external', 'Open in your browser', 'browser'), btn('copy', 'Pop out into its own window', 'window'))),
     h('div', { id: 'readerHost', class: 'rd-host' }, R.loading ? h('div', { class: 'spinner' }) : null));
 }
 let mgHostObs = null;
@@ -203,15 +268,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (api.onReaderState) api.onReaderState((st) => {
     const was = S.reader && S.reader.open;
     S.reader = st || { open: false };
-    // Opening a series brings you to it; closing it goes back to your list.
-    if (S.reader.open && !was) { S.readerHidden = false; if (S.view.type !== 'manga') { setView({ type: 'manga' }); return; } }
-    if (S.view.type === 'manga') {
-      // Small updates (title, chapter, loading) only redraw the bar, so the page does not flicker.
-      const bar = document.querySelector('.rd-wrap');
-      if (bar && S.reader.open && !S.readerHidden && was) { bar.replaceWith(mgReaderLayout(S.reader)); mgWatchHost(); setTimeout(syncDiscord, 0); }
-      else renderMangaPage(true);
-    }
-    syncDiscord();
+    if (S.reader.open && !was) S.readerHidden = false;
+    mgDockRender();
+    if (S.view.type === 'manga' && (!S.reader.open || !was)) renderMangaPage(true);
   });
+  window.addEventListener('resize', () => { if (S.reader && S.reader.open) document.documentElement.style.setProperty('--dock', `${mgDockWidth()}px`); });
   if (api.onMangaChanged) api.onMangaChanged(() => { mgData = null; if (S.view.type === 'manga') mgLoad(true); else mgLoad(false); });
 });

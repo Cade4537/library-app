@@ -212,7 +212,7 @@ class Manga {
     if (!/^https:\/\//i.test(String(url || ''))) return { ok: false };
     const mode = opts.browser ? 'browser' : opts.mode || 'inapp';
     if (mode === 'browser') { shell.openExternal(url); return { ok: true }; }
-    this.readerFor = entry ? { mediaId: entry.mediaId, title: entry.title, progress: entry.progress || 0, chapters: entry.chapters || 0, cover: entry.cover || '' } : null;
+    this.readerFor = entry ? { mediaId: entry.mediaId, title: entry.title, progress: entry.progress || 0, chapters: entry.chapters || 0, cover: entry.cover || '', track: opts.track !== false } : null;
     this.chapter = { n: 0, since: 0, saved: 0 };
     if (!this.timer) this.timer = setInterval(() => this.tick(), 15000);
     if (mode === 'window') { this.closeView(); this.openWindow(url); return { ok: true, mode }; }
@@ -331,7 +331,7 @@ class Manga {
     if (reading && this.d.onReadTime) this.d.onReadTime(15000);
     const f = this.readerFor;
     const c = this.chapter;
-    if (!f || !c.n || c.saved >= c.n || c.n <= f.progress || Date.now() - c.since < 90 * 1000) return;
+    if (!f || f.track === false || !c.n || c.saved >= c.n || c.n <= f.progress || Date.now() - c.since < 90 * 1000) return;
     if (f.chapters && c.n > f.chapters) return;
     c.saved = c.n;
     f.progress = c.n;

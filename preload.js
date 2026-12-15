@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('library', {
   openDataFolder: call('app:openDataFolder'),
   toggleFullscreen: call('app:toggleFullscreen'),
   openExternal: call('app:openExternal'),
+  changelog: call('app:changelog'),
   copyText: call('app:copyText'),
   getUpdate: call('update:get'),
   checkUpdate: call('update:check'),

@@ -411,7 +411,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const v = S.version;
     if (!v) return;
     const seen = prefs.get('seenVersion', '');
-    if (seen && seen !== v && WHATS_NEW[v]) whatsNew(v);
+    if (seen && seen !== v && WHATS_NEW[v]) whatsNew(v, seen);
     prefs.set('seenVersion', v);
   }, 2500);
 });
@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.32.2': ['Five themes: Classic, Tiles, Wave, Fusion and Blueprint, in Settings, Look and in the guide', 'New accent colors: Emerald, Violet, Azure, Pink and Gold', 'The manga reader is a panel on the right of the window (a quarter of it; drag the edge to resize) that stays while you use the rest of the app', 'Go to: open any reading site straight away, and a switch for sites that update AniList themselves', "What's new lists every release, newest first, with full notes from GitHub, and marks the ones you skipped"],
   '0.32.1': ['Manga opens inside the main window now, on the Manga page, with a reader bar: back, forward, reload, the chapter you are on, mark it read, full screen, open in your browser or pop it out', 'Go back to your list and the page stays open: Continue reading takes you right back', 'Prefer a separate window or your browser? Choose under Reading sites, Read opens'],
   '0.32.0': ['A Manga page for manga, manhwa and manhua, from your AniList list, with filters by type, genre and tag', 'Read opens the series on an official reader (WEBTOON, MANGA Plus, VIZ and more), or on your own link, in a reader window that saves your chapter to AniList', 'Your reading list on the phone remote: read on the PC or the phone, and move chapters', 'Reading time in Statistics'],
   '0.31.0': ['Statistics: hover any day for its date and time played, watched and listened', 'A year calendar, a daily chart for 7, 30 or 90 days, streaks, records, when you play and your average week', 'Anime in Statistics: hours, episodes, your shows with genres and tags, and sorting and filtering by them (like Isekai)', 'Your settings, sign ins and key binds now survive updates: backups, a preferences mirror and a saved sign in key put them back if an update loses them'],
@@ -510,17 +511,71 @@ const WHATS_NEW = {
   '0.18.2': ['The guide has a Sound tab: every Sonar channel, mute, chat mix and Classic or Streamer mode', 'Ctrl+Alt+G opens the guide over anything, even with Crimson Vault minimized or in the tray (change it in Settings)'],
   '0.17.0': ['Watch sites for anime: your own list of sites, exact pages when AniList knows them, searches otherwise', 'Keyboard shortcuts everywhere (press ? to see them)', 'Zoom with Ctrl and + or -', 'Statistics: play streak, longest session, Xbox and anime hours, export to a spreadsheet', 'Friends: sort by who just started, Steam messages, games you both have', 'Arcade: auto pause, hints, Vault Words hard mode and Copy result', 'Back up and restore your settings', 'And dozens of smaller fixes and touches'],
 };
-function whatsNew(v) {
+// 0.32.2: What's new is a scrollable list of every release, newest first. Releases you have not seen
+// yet are marked, so a skipped update is not missed. Full notes come from GitHub (the README and
+// CHANGELOG.md); without a connection, the short notes built into the app are shown.
+const semver = (v) => String(v || '0.0.0').split('.').map((n) => Number(n) || 0);
+const newerThan = (a, b) => { const x = semver(a), y = semver(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+function mdLite(text) {
+  // Just what the release notes use: headings in bold, bullet lists, **bold** and `code`.
+  const inline = (t) => {
+    const out = [];
+    const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\([^)]+\)/g;
+    let last = 0, m;
+    while ((m = re.exec(t))) { if (m.index > last) out.push(t.slice(last, m.index)); out.push(m[1] ? h('b', {}, m[1]) : m[2] ? h('code', {}, m[2]) : m[3]); last = re.lastIndex; }
+    if (last < t.length) out.push(t.slice(last));
+    return out;
+  };
+  const blocks = [];
+  let list = null;
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) { list = null; continue; }
+    const li = /^[-*]\s+(.*)/.exec(line) || /^\d+\.\s+(.*)/.exec(line);
+    if (li) { if (!list) { list = h('ul', {}); blocks.push(list); } list.append(h('li', {}, inline(li[1]))); continue; }
+    list = null;
+    if (/^#{3,}\s/.test(line)) blocks.push(h('h4', {}, inline(line.replace(/^#+\s*/, ''))));
+    else if (/^\*\*[^*]+\*\*$/.test(line)) blocks.push(h('h4', {}, line.replace(/\*\*/g, '')));
+    else blocks.push(h('p', {}, inline(line)));
+  }
+  return blocks;
+}
+function whatsNew(v, seen) {
+  const local = Object.keys(WHATS_NEW).sort((a, b) => newerThan(b, a)).map((k) => ({ v: k, title: '', items: WHATS_NEW[k] }));
+  const list = h('div', { class: 'wn-list' });
+  const status = h('div', { class: 'help wn-status' }, h('span', { class: 'spinner' }), 'Loading the full notes from GitHub');
+  const card = (r, i) => {
+    const unseen = !!seen && newerThan(r.v, seen) > 0 && newerThan(r.v, v) <= 0;
+    const el = h('details', { class: 'wn-rel' + (unseen ? ' unseen' : '') + (r.v === v ? ' current' : ''), open: i === 0 || unseen },
+      h('summary', {}, h('b', {}, r.v), r.title ? h('span', {}, r.title) : null, r.v === v ? h('i', { class: 'wn-tag' }, 'This version') : unseen ? h('i', { class: 'wn-tag new' }, 'New to you') : null),
+      h('div', { class: 'wn-body' }, r.body ? mdLite(r.body) : h('ul', {}, (r.items || []).map((t) => h('li', {}, t)))));
+    return el;
+  };
+  const draw = (rels) => { list.replaceChildren(...rels.filter((r) => newerThan(r.v, v) <= 0).map(card)); };
+  draw(local);
+  const missed = seen ? local.filter((r) => newerThan(r.v, seen) > 0 && newerThan(r.v, v) <= 0).length : 0;
   openModal({
     title: `What's new in ${v}`,
-    body: h('ul', { class: 'whats-new' }, WHATS_NEW[v].map((t) => h('li', {}, t))),
-    actions: [{ label: 'Full list', left: true, run: () => { api.openExternal('https://github.com/Cade4537/library-app#whats-new'); return false; } }, { label: 'Nice', primary: true }],
+    cls: 'wn-modal',
+    body: h('div', {}, missed > 1 ? h('div', { class: 'wn-missed' }, `You skipped ${missed - 1} ${missed - 1 === 1 ? 'update' : 'updates'} since you last opened Crimson Vault. They are marked below.`) : null, status, list),
+    actions: [{ label: 'Open on GitHub', left: true, run: () => { api.openExternal('https://github.com/Cade4537/library-app/blob/main/CHANGELOG.md'); return false; } }, { label: 'Nice', primary: true }],
   });
+  if (!api.changelog) { status.remove(); return; }
+  api.changelog().then((r) => {
+    if (!list.isConnected) return;
+    if (!r || !r.ok || !r.releases.length) { status.replaceChildren('Showing the short notes. Connect to the internet for the full ones.'); return; }
+    status.remove();
+    // Full notes where GitHub has them, the short built in notes for anything older.
+    const byV = new Map(r.releases.map((x) => [x.v, x]));
+    const merged = [...r.releases, ...local.filter((x) => !byV.has(x.v))].sort((a, b) => newerThan(b.v, a.v));
+    draw(merged);
+  }).catch(() => status.replaceChildren('Showing the short notes. Connect to the internet for the full ones.'));
 }
 
 // ---------- extra Settings rows (added to Settings, App) ----------
 function plusSettings() {
   return [
+    h('div', { class: 'field' }, h('label', {}, 'Release notes'), h('div', { class: 'help' }, 'Every update, newest first, with full notes from GitHub.'), h('button', { class: 'btn', onclick: () => whatsNew(S.version, '') }, icon('sparkle'), "What's new")),
     h('div', { class: 'field' }, toggleRow('Reduce animations', 'Fewer moving effects across the app', prefs.get('reduceMotion', false), (v) => { prefs.set('reduceMotion', v); document.body.classList.toggle('calm', v); })),
     h('div', { class: 'field' }, toggleRow('Pause arcade games when you switch windows', 'So the clock and the action wait for you', prefs.get('arcadeAutoPause', true), (v) => prefs.set('arcadeAutoPause', v))),
     h('div', { class: 'field' }, h('label', {}, 'Zoom'), h('div', { class: 'row' }, [0.8, 0.9, 1, 1.1, 1.25].map((z) => h('button', { class: 'chip' + (prefs.get('uiZoom', 1) === z ? ' on' : ''), onclick: (e) => { prefs.set('uiZoom', z); if (api.setZoom) api.setZoom(z); e.currentTarget.parentNode.querySelectorAll('.chip').forEach((c) => c.classList.remove('on')); e.currentTarget.classList.add('on'); } }, `${Math.round(z * 100)}%`))), h('div', { class: 'help' }, 'Ctrl and + or - also zoom, Ctrl+0 resets.')),

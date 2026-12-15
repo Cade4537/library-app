@@ -59,7 +59,7 @@ Only when the related feature is on. Each request goes straight from your PC to 
 | LRCLIB (lrclib.net) | Song name, artist, album and length | Lyrics, **only if you turn lyrics on** (off by default) |
 | Apple iTunes search, Deezer | Song name and artist | Album and artist pictures on Now Playing |
 | SteamSpy, GamerPower, Steam and Epic store pages | Game IDs or nothing | Deals, free games and genre info |
-| GitHub | Nothing personal | Checking for and downloading updates |
+| GitHub | Nothing personal | Checking for and downloading updates, and reading the release notes for What's new |
 
 Links you click (store pages, guides, watch sites) open in your normal browser.
 
