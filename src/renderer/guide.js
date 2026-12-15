@@ -16,6 +16,7 @@ const MAIN_PAGES = [
   ['stats', 'Statistics', 'chart'],
   ['surprise', 'Surprise me', 'dice'],
   ['anime', 'Anime', 'tv'],
+  ['manga', 'Manga', 'book'],
   ['remoteplay', 'Xbox Remote Play', 'gamepad'],
 ];
 const LIB_TYPES = new Set(['library', 'games', 'apps', 'favorites', 'recent', 'backlog', 'added', 'home', 'arcade', 'category', 'smart', 'launcher', 'uncategorized', 'hidden', 'libcollections', 'libcategories', 'liblaunchers', 'libmanage']);

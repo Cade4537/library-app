@@ -2401,3 +2401,29 @@ button.sp-rec:hover { border-color: var(--accent); }
 .sp-stags { display: flex; flex-wrap: wrap; gap: 4px; }
 .sp-stags i { font-style: normal; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--panel-3); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .sp-tip { transition: none; } }
+
+/* ---------- 0.32.0: the Manga page ---------- */
+#mangaView { display: flex; flex-direction: column; gap: 16px; }
+.mg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mg-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mg-filters .text-input { height: 34px; }
+.mg-filters input[type=search] { flex: 1; min-width: 220px; }
+.mg-genre { width: 200px; }
+.mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.mg-card { display: flex; gap: 14px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.mg-card:hover { border-color: #3a3a42; }
+.mg-cover { position: relative; width: 92px; height: 132px; flex: none; border-radius: 10px; overflow: hidden; background: var(--c); }
+.mg-cover img { width: 100%; height: 100%; object-fit: cover; }
+.mg-kind { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font-size: 10.5px; font-weight: 700; }
+.mg-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.mg-info > b { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mg-sub { color: var(--muted); font-size: 12.5px; }
+.mg-actions { display: flex; align-items: center; gap: 6px; margin-top: auto; flex-wrap: wrap; }
+.mg-actions .icon-btn { font-size: 18px; font-weight: 700; }
+.mg-sites { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; background: var(--panel); }
+.mg-sites summary { cursor: pointer; font-weight: 700; }
+.mg-sites[open] summary { margin-bottom: 10px; }
+.mg-empty { max-width: 560px; margin: 40px auto; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.mg-info .hero-ach { width: 100%; }
+.mg-sites .toggle-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.mg-sites .toggle-row input { margin-top: 3px; accent-color: var(--accent); }

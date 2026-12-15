@@ -63,13 +63,15 @@ Only when the related feature is on. Each request goes straight from your PC to 
 
 Links you click (store pages, guides, watch sites) open in your normal browser.
 
+**The Manga page** reads your AniList manga list (the same account as the Anime page). Read opens the series on a reading site in Crimson Vault's reader window, which has its own separate browser storage, or in your browser. In the reader, Crimson Vault reads only the page's title, to see which chapter you are on and save it to your AniList list after 90 seconds (when you are signed in), and counts the minutes the reader is open for Statistics. It never reads the page itself. The reading sites it suggests are official ones; a link you add yourself is opened exactly as you typed it.
+
 ## The phone remote
 
 Off by default. When you turn it on, it only answers devices on your home network (private addresses), needs the pairing code from the QR code, and blocks a device after too many wrong tries. **Unpair all phones** makes a new code. It never opens to the internet.
 
 **Away from home (Tailscale)** is a second switch, also off by default. When on, the remote also answers Tailscale addresses, which only devices signed in to your own Tailscale account can reach. The pairing code is still required. Crimson Vault does not set up Tailscale, open ports on your router, or expose anything to the open internet.
 
-The remote can show the song playing on your PC, send play, pause, next and previous, change SteelSeries Sonar's volumes (through Sonar on this PC), and press the Windows volume keys. That information goes only to your paired phone.
+The remote can show the song playing on your PC, send play, pause, next and previous, change SteelSeries Sonar's volumes (through Sonar on this PC), and press the Windows volume keys. It can also show your reading list, open a series in the reader on your PC, and move your chapter count. That information goes only to your paired phone, which loads the series covers straight from AniList.
 
 **Mouse and keyboard** is a third switch, off by default. When on, your paired phone can move the pointer, click, scroll, type and press keys on this PC. Crimson Vault does not record what you type or where you click: each press is sent once to Windows and forgotten. Windows does not let it control programs running as administrator, the lock screen or permission (UAC) prompts.
 

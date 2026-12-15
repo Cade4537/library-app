@@ -271,6 +271,7 @@ function viewTitle(view = S.view) {
     case 'library': case 'libcollections': case 'libcategories': case 'liblaunchers': case 'libmanage': return 'Library';
     case 'surprise': return 'Surprise me';
     case 'anime': return 'Anime';
+    case 'manga': return 'Manga';
     case 'settings': return 'Settings';
     case 'home': return 'Everything';
     case 'games': return 'Games';
@@ -499,7 +500,9 @@ function render() {
   const sp = S.view.type === 'surprise';
   const st = S.view.type === 'settings';
   const an = S.view.type === 'anime';
+  const mg = S.view.type === 'manga';
   $('#animeView').hidden = !an;
+  $('#mangaView').hidden = !mg;
   $('#surpriseView').hidden = !sp;
   $('#settingsView').hidden = !st;
   // Leaving Settings with changes saves them.
@@ -513,7 +516,7 @@ function render() {
   $('#libraryView').hidden = !lb;
   $('#news').hidden = true;
   document.body.classList.toggle('hub-on', hb);
-  if (tv2 || av || dl || so || hb || lb || sp || st || an) {
+  if (tv2 || av || dl || so || hb || lb || sp || st || an || mg) {
     for (const id of ['#friendsView', '#launchersView', '#storageView', '#grid', '#filters', '#jump', '#collections', '#news', '#empty', '#streamView']) $(id).hidden = true;
     document.body.classList.remove('discord-on');
     renderSidebar();
@@ -522,6 +525,7 @@ function render() {
     else if (lb) renderLibraryHub();
     else if (sp) renderSurprisePage();
     else if (an) renderAnimePage(render.shownView !== 'anime');
+    else if (mg) renderMangaPage(render.shownView !== 'manga');
     else if (st) { if (render.shownView !== 'settings') buildSettingsPage(); }
     else if (dl) { if (render.shownView !== 'deals') renderDeals(); }
     else if (so) { if (render.shownView !== 'store') renderStorePage(); }
@@ -729,9 +733,9 @@ function renderHeader() {
       ])));
     }
   }
-  const noCount = ['remoteplay', 'stats', 'arcade', 'deals', 'store', 'hub', 'library', 'libcollections', 'libcategories', 'liblaunchers', 'libmanage', 'surprise', 'launchers', 'storage', 'anime'].includes(S.view.type);
+  const noCount = ['remoteplay', 'stats', 'arcade', 'deals', 'store', 'hub', 'library', 'libcollections', 'libcategories', 'liblaunchers', 'libmanage', 'surprise', 'launchers', 'storage', 'anime', 'manga'].includes(S.view.type);
   const total = S.view.type === 'friends' ? (S.friends.people || []).length : noCount ? 0 : viewItems().length;
-  kids.push(h('div', { class: 'title-row' }, h('h1', {}, S.search ? `Results for "${S.search}"` : viewTitle()), h('span', { class: 'count' }, S.view.type === 'friends' ? `${(S.friends.people || []).filter((p) => p.status !== 'offline').length} online` : S.view.type === 'launchers' ? (S.launchers ? `${S.launchers.filter((l) => l.installed).length} installed` : '') : S.view.type === 'storage' ? (S.drives ? `${fmtBytes(S.drives.reduce((a, d) => a + d.free, 0))} free` : '') : ['remoteplay', 'stats', 'arcade', 'deals', 'store', 'hub', 'library', 'libcollections', 'libcategories', 'liblaunchers', 'libmanage', 'surprise', 'settings', 'anime'].includes(S.view.type) ? '' : `${total} ${total === 1 ? 'item' : 'items'}`)));
+  kids.push(h('div', { class: 'title-row' }, h('h1', {}, S.search ? `Results for "${S.search}"` : viewTitle()), h('span', { class: 'count' }, S.view.type === 'friends' ? `${(S.friends.people || []).filter((p) => p.status !== 'offline').length} online` : S.view.type === 'launchers' ? (S.launchers ? `${S.launchers.filter((l) => l.installed).length} installed` : '') : S.view.type === 'storage' ? (S.drives ? `${fmtBytes(S.drives.reduce((a, d) => a + d.free, 0))} free` : '') : ['remoteplay', 'stats', 'arcade', 'deals', 'store', 'hub', 'library', 'libcollections', 'libcategories', 'liblaunchers', 'libmanage', 'surprise', 'settings', 'anime', 'manga'].includes(S.view.type) ? '' : `${total} ${total === 1 ? 'item' : 'items'}`)));
   if (S.view.type === 'friends') kids.push(socialTabs());
   if (isLibraryView(S.view.type)) kids.unshift(libTabs());
   if (S.view.type === 'backlog' && !S.search) kids.push(h('div', { class: 'discord-bar' }, statusFilterBar(), h('span', { class: 'help', style: { flex: 1 } }, 'Set a status from any game\'s details page.')));

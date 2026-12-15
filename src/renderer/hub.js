@@ -110,6 +110,7 @@ function renderHub() {
         tile('t:stats', 'chart', 'Statistics', `${fmtHours(games.reduce((a, it) => a + (it.minutes || 0), 0)) || '0 hrs'} played`, () => setView({ type: 'stats' })),
         tile('t:surprise', 'dice', 'Surprise me', 'Let fate pick a game', () => setView({ type: 'surprise' }), 'accent'),
         tile('t:anime', 'tv', 'Anime', animeTileText(), () => setView({ type: 'anime' })),
+        tile('t:manga', 'book', 'Manga', mangaTileText(), () => setView({ type: 'manga' })),
         tile('t:xbox', 'gamepad', 'Xbox Remote Play', S.console && S.console.current ? `On Xbox: ${S.console.current.name} · ${consoleTime(consoleMins(S.console.current))}` : S.stream.open ? 'Streaming now' : 'Play your console here', () => setView({ type: 'remoteplay' }), S.console && S.console.current ? 'live' : '')),
       free.length ? h('section', { class: 'hub-sec' },
         h('div', { class: 'sec-head' }, h('h3', { class: 'section-title' }, 'Free to keep'), h('button', { class: 'link-btn', onclick: () => setView({ type: 'deals' }) }, 'All deals')),

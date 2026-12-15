@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.32.0': ['A Manga page for manga, manhwa and manhua, from your AniList list, with filters by type, genre and tag', 'Read opens the series on an official reader (WEBTOON, MANGA Plus, VIZ and more), or on your own link, in a reader window that saves your chapter to AniList', 'Your reading list on the phone remote: read on the PC or the phone, and move chapters', 'Reading time in Statistics'],
   '0.31.0': ['Statistics: hover any day for its date and time played, watched and listened', 'A year calendar, a daily chart for 7, 30 or 90 days, streaks, records, when you play and your average week', 'Anime in Statistics: hours, episodes, your shows with genres and tags, and sorting and filtering by them (like Isekai)', 'Your settings, sign ins and key binds now survive updates: backups, a preferences mirror and a saved sign in key put them back if an update loses them'],
   '0.30.4': ['Lyrics stay in time: they follow the exact song position instead of a rounded one, so lines no longer lag up to a second', 'Lyrics match the right song: title, artist and length are all checked, covers, karaoke and live versions are skipped, and songs with several artists or "(feat. ...)" are found more often'],
   '0.30.3': ['Ubisoft hours: a failed read now waits a day before trying again (it used to retry on every library rescan), and a Ubisoft sign out stops it until you sign in again'],

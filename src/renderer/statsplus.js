@@ -3,8 +3,9 @@
 // chart you can hover for the date and the time played, watched and listened; streaks, records and
 // when you play; and your anime with its genres and tags, to sort and filter by (like Isekai).
 
-const SP_COLORS = { g: 'var(--accent)', a: '#a78bfa', m: '#2dd4bf' };
-const SP_NAMES = { g: 'Played', a: 'Watched', m: 'Listened' };
+const SP_COLORS = { g: 'var(--accent)', a: '#a78bfa', m: '#2dd4bf', r: '#fbbf24' };
+const SP_NAMES = { g: 'Played', a: 'Watched', m: 'Listened', r: 'Read' };
+const SP_KEYS = ['g', 'a', 'm', 'r'];
 const spKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function spMin(m) {
   m = Math.round(m || 0);
@@ -12,7 +13,7 @@ function spMin(m) {
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
 }
-const spDay = (d) => (d ? (d.g || 0) + (d.a || 0) + (d.m || 0) : 0);
+const spDay = (d) => (d ? (d.g || 0) + (d.a || 0) + (d.m || 0) + (d.r || 0) : 0);
 const spDate = (t, long) => new Date(t).toLocaleDateString(undefined, long ? { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
 
 // One floating tooltip for the whole page: shows right away (no browser title delay).
@@ -44,7 +45,7 @@ function spHover(el, content) {
 }
 // What the tooltip says about one day.
 function spDayTip(t, d) {
-  const rows = ['g', 'a', 'm'].map((k) => h('div', { class: 'sp-tr' }, h('i', { style: { background: SP_COLORS[k] } }), h('span', {}, SP_NAMES[k]), h('b', {}, spMin(d && d[k]))));
+  const rows = SP_KEYS.map((k) => h('div', { class: 'sp-tr' }, h('i', { style: { background: SP_COLORS[k] } }), h('span', {}, SP_NAMES[k]), h('b', {}, spMin(d && d[k]))));
   const eps = d && d.e ? h('div', { class: 'sp-tsub' }, `${d.e} ${d.e === 1 ? 'episode' : 'episodes'} of anime`) : null;
   return [h('div', { class: 'sp-th' }, spDate(t, true)), ...rows, eps].filter(Boolean);
 }
@@ -81,8 +82,8 @@ function spSummary(days, sessions, onRange) {
   const activeDays = list.filter((x) => spDay(x.d) >= 1).length;
   const tile = (label, value, sub, color) => h('div', { class: 'st-tile sp-tile' }, color ? h('i', { class: 'sp-sw', style: { background: color } }) : null, h('div', { class: 'st-v' }, value), h('div', { class: 'st-l' }, label), h('div', { class: 'st-s' }, sub));
   const exportCsv = () => {
-    const rows = [['Date', 'Minutes played', 'Minutes watched', 'Anime episodes', 'Minutes listened']];
-    for (const k of Object.keys(days).sort()) { const d = days[k]; rows.push([k, Math.round(d.g || 0), Math.round(d.a || 0), d.e || 0, Math.round(d.m || 0)]); }
+    const rows = [['Date', 'Minutes played', 'Minutes watched', 'Anime episodes', 'Minutes listened', 'Minutes read']];
+    for (const k of Object.keys(days).sort()) { const d = days[k]; rows.push([k, Math.round(d.g || 0), Math.round(d.a || 0), d.e || 0, Math.round(d.m || 0), Math.round(d.r || 0)]); }
     const a = h('a', { href: URL.createObjectURL(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' })), download: `crimson-vault-activity-${spKey(Date.now())}.csv` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     showToast('Saved your daily activity as a CSV file');
@@ -95,6 +96,7 @@ function spSummary(days, sessions, onRange) {
       tile('Played', spMin(sum('g')), change('g'), SP_COLORS.g),
       tile('Watched', spMin(sum('a')), `${list.reduce((a, x) => a + ((x.d && x.d.e) || 0), 0)} episodes · ${change('a')}`, SP_COLORS.a),
       tile('Listened', spMin(sum('m')), change('m'), SP_COLORS.m),
+      tile('Read', spMin(sum('r')), change('r'), SP_COLORS.r),
       tile('Streak', `${st.cur} ${st.cur === 1 ? 'day' : 'days'}`, `best ${st.best} · active ${activeDays} of ${range} days`)));
 }
 
@@ -113,7 +115,7 @@ function spCalendar(days) {
   const months = h('div', { class: 'sp-months' });
   let lastMonth = -1;
   cells.forEach((c, i) => {
-    const el = h('span', { class: `sp-cell l${level(val(c.d))}` + (c.t === today ? ' today' : ''), 'aria-label': `${spDate(c.t, true)}: ${['g', 'a', 'm'].map((k) => `${SP_NAMES[k].toLowerCase()} ${spMin(c.d && c.d[k])}`).join(', ')}` });
+    const el = h('span', { class: `sp-cell l${level(val(c.d))}` + (c.t === today ? ' today' : ''), 'aria-label': `${spDate(c.t, true)}: ${SP_KEYS.map((k) => `${SP_NAMES[k].toLowerCase()} ${spMin(c.d && c.d[k])}`).join(', ')}` });
     spHover(el, () => spDayTip(c.t, c.d));
     grid.append(el);
     const m = new Date(c.t).getMonth();
@@ -123,7 +125,7 @@ function spCalendar(days) {
   const card = h('div', { class: 'st-card' },
     h('div', { class: 'sec-head' }, h('h3', { class: 'section-title' }, 'Your year'),
       h('span', { class: 'count' }, `${spMin(total)} in the last 12 months`),
-      h('div', { class: 'seg sp-segs', style: { marginLeft: 'auto' } }, [['all', 'All'], ['g', 'Games'], ['a', 'Anime'], ['m', 'Music']].map(([k, label]) => h('button', { class: k === mode ? 'on' : '', onclick: () => { prefs.set('statsCal', k); card.replaceWith(spCalendar(days)); } }, label)))),
+      h('div', { class: 'seg sp-segs', style: { marginLeft: 'auto' } }, [['all', 'All'], ['g', 'Games'], ['a', 'Anime'], ['m', 'Music'], ['r', 'Reading']].map(([k, label]) => h('button', { class: k === mode ? 'on' : '', onclick: () => { prefs.set('statsCal', k); card.replaceWith(spCalendar(days)); } }, label)))),
     h('div', { class: 'sp-calwrap' }, months, grid),
     h('div', { class: 'sp-legend' }, 'Less', [0, 1, 2, 3, 4].map((l) => h('span', { class: `sp-cell l${l}` })), 'More'));
   card.style.setProperty('--c', color);
@@ -142,10 +144,10 @@ function spDaily(days) {
   const label = (t, i) => (n <= 14 ? new Date(t).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2) : (i % Math.ceil(n / 10) === 0 ? spDate(t) : ''));
   return h('div', { class: 'st-card' },
     h('div', { class: 'sec-head' }, h('h3', { class: 'section-title' }, n === range ? `Last ${n} days` : 'Last 90 days'),
-      h('span', { class: 'sp-key' }, ['g', 'a', 'm'].map((k) => h('span', {}, h('i', { style: { background: SP_COLORS[k] } }), k === 'g' ? 'Games' : k === 'a' ? 'Anime' : 'Music')))),
+      h('span', { class: 'sp-key' }, SP_KEYS.map((k) => h('span', {}, h('i', { style: { background: SP_COLORS[k] } }), { g: 'Games', a: 'Anime', m: 'Music', r: 'Reading' }[k])))),
     h('div', { class: 'sp-days', style: { gridTemplateColumns: `repeat(${n}, 1fr)` } }, list.map((x, i) => {
       const col = h('div', { class: 'sp-dcol' + (x.t === today ? ' today' : '') },
-        h('div', { class: 'sp-stack' }, ['m', 'a', 'g'].map((k) => ((x.d && x.d[k]) >= 0.5 ? h('span', { style: { height: `${(x.d[k] / peak) * 100}%`, background: SP_COLORS[k] } }) : null))),
+        h('div', { class: 'sp-stack' }, ['r', 'm', 'a', 'g'].map((k) => ((x.d && x.d[k]) >= 0.5 ? h('span', { style: { height: `${(x.d[k] / peak) * 100}%`, background: SP_COLORS[k] } }) : null))),
         h('i', {}, label(x.t, i)));
       spHover(col, () => spDayTip(x.t, x.d));
       return col;
@@ -159,11 +161,11 @@ function spPatterns(days, sessions) {
     let t = s.s;
     while (t < s.e) { const d = new Date(t); const next = Math.min(s.e, new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime()); hours[d.getHours()] += (next - t) / 60000; t = next; }
   }
-  const wd = Array.from({ length: 7 }, () => ({ g: 0, a: 0, m: 0, n: 0 }));
+  const wd = Array.from({ length: 7 }, () => ({ g: 0, a: 0, m: 0, r: 0, n: 0 }));
   const today = dayStart(Date.now());
-  for (let i = 0; i < 84; i++) { const t = today - i * DAY; const d = days[spKey(t)]; const w = wd[new Date(t).getDay()]; w.n++; if (d) { w.g += d.g || 0; w.a += d.a || 0; w.m += d.m || 0; } }
+  for (let i = 0; i < 84; i++) { const t = today - i * DAY; const d = days[spKey(t)]; const w = wd[new Date(t).getDay()]; w.n++; if (d) { w.g += d.g || 0; w.a += d.a || 0; w.m += d.m || 0; w.r += d.r || 0; } }
   const hPeak = Math.max(1, ...hours);
-  const wPeak = Math.max(1, ...wd.map((w) => (w.g + w.a + w.m) / Math.max(1, w.n)));
+  const wPeak = Math.max(1, ...wd.map((w) => (w.g + w.a + w.m + w.r) / Math.max(1, w.n)));
   const hourName = (i) => new Date(2000, 0, 1, i).toLocaleTimeString(undefined, { hour: 'numeric' });
   const best = hours.indexOf(Math.max(...hours));
   const hourCols = hours.map((m, i) => { const c = h('div', { class: 'sp-hcol' }, h('span', { style: { height: `${Math.max(m ? 4 : 0, (m / hPeak) * 100)}%` } }), h('i', {}, i % 6 === 0 ? hourName(i) : '')); spHover(c, () => [h('div', { class: 'sp-th' }, `${hourName(i)} to ${hourName((i + 1) % 24)}`), h('div', { class: 'sp-tr' }, h('span', {}, 'Played in total'), h('b', {}, spMin(m)))]); return c; });
@@ -172,9 +174,9 @@ function spPatterns(days, sessions) {
     const w = wd[i]; const n = Math.max(1, w.n);
     const name = new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: 'short' });
     const row = h('div', { class: 'sp-wrow' }, h('span', { class: 'sp-wl' }, name),
-      h('span', { class: 'sp-wtrack' }, ['g', 'a', 'm'].map((k) => h('span', { style: { width: `${((w[k] / n) / wPeak) * 100}%`, background: SP_COLORS[k] } }))),
-      h('span', { class: 'sp-wv' }, spMin((w.g + w.a + w.m) / n)));
-    spHover(row, () => [h('div', { class: 'sp-th' }, `${new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: 'long' })}, average over 12 weeks`), ...['g', 'a', 'm'].map((k) => h('div', { class: 'sp-tr' }, h('i', { style: { background: SP_COLORS[k] } }), h('span', {}, SP_NAMES[k]), h('b', {}, spMin(w[k] / n))))]);
+      h('span', { class: 'sp-wtrack' }, SP_KEYS.map((k) => h('span', { style: { width: `${((w[k] / n) / wPeak) * 100}%`, background: SP_COLORS[k] } }))),
+      h('span', { class: 'sp-wv' }, spMin((w.g + w.a + w.m + w.r) / n)));
+    spHover(row, () => [h('div', { class: 'sp-th' }, `${new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: 'long' })}, average over 12 weeks`), ...SP_KEYS.map((k) => h('div', { class: 'sp-tr' }, h('i', { style: { background: SP_COLORS[k] } }), h('span', {}, SP_NAMES[k]), h('b', {}, spMin(w[k] / n))))]);
     return row;
   });
   return h('div', { class: 'st-grid' },

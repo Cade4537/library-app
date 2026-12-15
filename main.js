@@ -9,6 +9,8 @@ const { DiscordRpc } = require('./src/main/discordRpc');
 const { DiscordVoice } = require('./src/main/discordVoice');
 const { GgDeals } = require('./src/main/ggdeals');
 const { AnimeWatch, BROWSER: BROWSER_APP, dayKey } = require('./src/main/animewatch');
+const { Manga } = require('./src/main/manga');
+let manga = null;
 let animeSites = [];
 let ggDeals = null;
 const { StreamView } = require('./src/main/streamView');
@@ -639,7 +641,7 @@ function guideHotkey() {
   if (overlay && !overlay.isDestroyed() && overlay.isVisible()) hideOverlay(); else showOverlay();
 }
 if (process.env.CV_TEST) global.__cvGuide = () => guideHotkey();
-if (process.env.CV_TEST) global.__cvPresence = { recentCard, musicTick, updatePresence, rpc, rpcMusic, rpcAnime, get media() { return media; }, get store() { return store; }, get anime() { return animeWatch; } };
+if (process.env.CV_TEST) global.__cvPresence = { recentCard, musicTick, updatePresence, rpc, rpcMusic, rpcAnime, get media() { return media; }, get store() { return store; }, get anime() { return animeWatch; }, get manga() { return manga; } };
 // Something picked in the overlay that needs the full app (a page, the details of a game).
 function commandMain(cmd) {
   hideOverlay();
@@ -945,6 +947,32 @@ function remoteApi() {
       };
     },
     mediaCommand(cmd) { if (media && ['toggle', 'next', 'prev'].includes(cmd)) media.command(cmd); },
+    // 0.32.0: your reading list on the phone.
+    async manga() {
+      if (!manga) return { configured: false, entries: [] };
+      try {
+        const l = await manga.list(false);
+        return { configured: l.configured, canEdit: l.canEdit, entries: (l.entries || []).filter((e) => e.status === 'CURRENT' || e.status === 'REPEATING' || e.status === 'PLANNING').slice(0, 80).map((e) => ({ id: e.mediaId, title: e.title, kind: e.kind, cover: e.cover, status: e.status, progress: e.progress, chapters: e.chapters, link: (e.targets[0] && e.targets[0].url) || e.url, site: (e.targets[0] && e.targets[0].site) || 'AniList' })) };
+      } catch (e) { return { configured: true, error: e.message, entries: [] }; }
+    },
+    async mangaOpen(id) {
+      if (!manga) return { ok: false };
+      const l = await manga.list(false).catch(() => null);
+      const e = l && l.entries.find((x) => x.mediaId === Number(id));
+      if (!e) return { ok: false, error: 'Not on your list' };
+      const t = e.targets[0];
+      if (!t) return { ok: false, error: 'No reading site for this one yet. Add one on the Manga page.' };
+      manga.open(t.url, e);
+      sendTo('toast', { text: `Opened ${e.title} from your phone` });
+      return { ok: true };
+    },
+    async mangaStep(id, d) {
+      if (!manga) return { ok: false };
+      const l = await manga.list(false).catch(() => null);
+      const e = l && l.entries.find((x) => x.mediaId === Number(id));
+      if (!e) return { ok: false, error: 'Not on your list' };
+      try { const r = await manga.save(e.mediaId, { progress: Math.max(0, e.progress + (Number(d) < 0 ? -1 : 1)), status: e.status === 'PLANNING' ? 'CURRENT' : undefined }); sendTo('manga:changed', {}); return { ok: true, progress: r.progress }; } catch (err) { return { ok: false, error: err.message }; }
+    },
     // 0.30.0: mouse and keyboard, only when "Mouse and keyboard" is on for the phone remote.
     inputOn: () => !!store.data.settings.remoteInput,
     input(kind, q) {
@@ -1195,9 +1223,10 @@ function registerIpc() {
     const anime = (d.anime && d.anime.mins) || {};
     const eps = (d.anime && d.anime.days) || {};
     const music = (d.music && d.music.days) || {};
+    const read = (d.reading && d.reading.mins) || {};
     const out = {};
-    for (const k of new Set([...Object.keys(d.gameDays), ...Object.keys(anime), ...Object.keys(music)])) {
-      out[k] = { g: d.gameDays[k] || 0, a: anime[k] || 0, m: music[k] || 0, e: eps[k] || 0 };
+    for (const k of new Set([...Object.keys(d.gameDays), ...Object.keys(anime), ...Object.keys(music), ...Object.keys(read)])) {
+      out[k] = { g: d.gameDays[k] || 0, a: anime[k] || 0, m: music[k] || 0, e: eps[k] || 0, r: read[k] || 0 };
     }
     store.saveSoon();
     return out;
@@ -1413,6 +1442,11 @@ function registerIpc() {
   ipcMain.handle('friends:get', () => friends.state);
   ipcMain.handle('storage:drives', () => getDrives().catch(() => []));
   // AniList (the Anime page)
+  ipcMain.handle('manga:list', async (_e, force) => { try { return await manga.list(!!force); } catch (e) { return { configured: !!(anilist && anilist.configured), error: e.message, entries: manga && manga.cache ? manga.decorate(manga.cache).entries : [] }; } });
+  ipcMain.handle('manga:search', async (_e, q) => { try { return { ok: true, results: await manga.search(q) }; } catch (e) { return { ok: false, error: e.message, results: [] }; } });
+  ipcMain.handle('manga:save', async (_e, id, patch) => { try { return { ok: true, entry: await manga.save(id, patch || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
+  ipcMain.handle('manga:open', (_e, url, entry, opts) => (manga ? manga.open(url, entry, opts || {}) : { ok: false }));
+  ipcMain.handle('manga:sites', (_e, list) => { if (manga) manga.setSites(list); return true; });
   ipcMain.handle('anime:list', async (_e, force) => { try { return await anilist.list(!!force); } catch (e) { return { configured: anilist.configured, error: e.message, entries: (anilist.cache && anilist.cache.entries) || [] }; } });
   ipcMain.handle('anime:save', async (_e, mediaId, patch) => { try { return { ok: true, entry: await anilist.save(mediaId, patch || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('anime:search', async (_e, q) => { try { return { ok: true, results: await anilist.search(q) }; } catch (e) { return { ok: false, error: e.message, results: [] }; } });
@@ -1535,6 +1569,25 @@ if (!app.requestSingleInstanceLock()) {
       hasWindow: () => !!(win && !win.isDestroyed()),
     });
     anilist = new AniList(store);
+    // 0.32.0: manga, manhwa and manhua from the same AniList account, with a reader window.
+    manga = new Manga({
+      store, anilist,
+      onReadTime: (ms) => {
+        const r = store.data.reading || (store.data.reading = { mins: {} });
+        const k = dayKey();
+        r.mins[k] = Math.round(((r.mins[k] || 0) + ms / 60000) * 100) / 100;
+        if (Object.keys(r.mins).length > 400) for (const x of Object.keys(r.mins).sort().slice(0, -400)) delete r.mins[x];
+        store.saveSoon();
+      },
+      onProgress: async (f, ch) => {
+        if (!anilist.token) { sendTo('toast', { text: `${f.title}: you are on chapter ${ch}. Sign in to AniList to save it automatically.` }); return; }
+        try {
+          await manga.save(f.mediaId, { progress: ch, status: 'CURRENT' });
+          sendTo('toast', { text: `${f.title}: saved chapter ${ch} to AniList` });
+          sendTo('manga:changed', {});
+        } catch (e) { diag.log(`manga progress: ${e.message}`); }
+      },
+    });
     // New episode alerts for shows you are watching (works in the tray too).
     const animeAlerts = async () => {
       if (!anilist.configured || store.data.settings.animeAlerts === false) return;

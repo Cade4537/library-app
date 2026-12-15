@@ -2,6 +2,23 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.31.0: Statistics for games, anime and music, and settings that stay
+
+**Statistics**
+- Hover any day, in the year calendar or the daily chart, for its date and the time you played, watched anime and listened to music (and how many episodes).
+- A range switch (7 days, 30 days, 90 days, year) with totals for each and the change from the period before.
+- A year calendar you can switch between all, games, anime and music.
+- A daily chart with games, anime and music stacked.
+- Streaks: days in a row and your best.
+- When you play, by hour of the day, and your average week.
+- Records: biggest day, longest session, average session, new games this month and your backlog of installed games never played.
+- An Anime section: hours, episodes, top genre and tag, hours by genre, and your shows. Sort them by most watched, recently watched, episodes, your score, newest or A to Z, and filter by any genre or tag (like Isekai). With AniList connected, your list is included.
+- Top albums in Music, and Export CSV for every day's totals.
+
+**Your data survives updates**
+- If an update had to force Crimson Vault closed, it could lose your sign ins (the key that unlocks them) and your preferences, like key binds. Now Crimson Vault saves and flushes everything before installing, keeps a copy of the sign in key, mirrors your preferences to a file, and keeps dated backups of your library. Anything lost is put back on the next start.
+- A damaged library.json is restored from the newest backup instead of starting empty, and a sign in that cannot be unlocked is kept, not erased.
+
 ## What's new in 0.30.4: more accurate lyrics
 
 - Timed lyrics follow the song's exact position, to the hundredth of a second, instead of a rounded one that could lag up to a second. Small differences are smoothed so lines never jump back and forth.

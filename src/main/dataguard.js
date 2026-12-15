@@ -112,7 +112,7 @@ class DataGuard {
   // Writes Electron's storage to disk now (cookies for sign ins, Local Storage).
   flush(session) {
     try { session.defaultSession.flushStorageData(); } catch {}
-    for (const p of ['persist:anilist', 'persist:capture', 'persist:epic', 'persist:steamstore', 'persist:ubisoft', 'persist:xbox']) {
+    for (const p of ['persist:anilist', 'persist:capture', 'persist:epic', 'persist:reader', 'persist:steamstore', 'persist:ubisoft', 'persist:xbox']) {
       try { session.fromPartition(p).flushStorageData(); } catch {}
     }
   }

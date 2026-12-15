@@ -164,6 +164,13 @@ class RemoteServer {
     if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? await this.api.media(url.searchParams.get('k') || '') : { active: false });
     const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
     if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
+    // Reading list (manga, manhwa, manhua).
+    if (url.pathname === '/api/manga' && req.method === 'GET') return this.send(res, 200, this.api.manga ? await this.api.manga() : { configured: false, entries: [] });
+    const mo = url.pathname.match(/^\/api\/manga\/(open|next|prev)\/(\d{1,9})$/);
+    if (mo && req.method === 'POST') {
+      if (!this.api.mangaOpen) return this.send(res, 200, { ok: false });
+      return this.send(res, 200, mo[1] === 'open' ? await this.api.mangaOpen(mo[2]) : await this.api.mangaStep(mo[2], mo[1] === 'next' ? 1 : -1));
+    }
     // Mouse and keyboard.
     if (url.pathname === '/api/input' && req.method === 'GET') return this.send(res, 200, { on: this.api.inputOn ? this.api.inputOn() : false });
     const im = url.pathname.match(/^\/api\/input\/(move|click|scroll|text|key)$/);
@@ -251,6 +258,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 .sysv{display:flex;gap:10px;align-items:center}.sysv .btn{flex:1;height:48px}
 .modes{display:flex;gap:6px;margin-bottom:10px}.modes button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}.modes button.on{background:#fff;color:#000}
 .note2{color:var(--m);font-size:12.5px;margin:6px 2px 10px}
+.rd{display:flex;gap:12px;padding:10px;border-radius:14px;background:var(--p);border:1px solid var(--line);margin-bottom:8px}.rd img,.rd .ph{width:58px;height:82px;border-radius:8px;object-fit:cover;background:var(--p2);flex:none}
+.rd .ri{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rd .rs{color:var(--m);font-size:12.5px}
+.rd .rb{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}.rd .rb button,.rd .rb a{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}
+.rd .rb .go{background:var(--a);border-color:var(--a);color:#fff}
 .pad{position:relative;height:min(52vh,420px);border-radius:18px;background:radial-gradient(120% 90% at 50% 0%,#1d1d21,#111114);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;display:flex!important;align-items:center;justify-content:center;color:#3a3a42;font-size:13px;text-align:center;padding:20px}
 .pad.act{border-color:rgba(225,29,46,.5)}
 .mb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mb button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700;font-size:15px}
@@ -260,7 +271,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 .spd{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--m);font-size:13px}.spd input{flex:1}
 </style></head><body>
 <header><div class="brand"><span class="gem"></span>Crimson Vault</div>
-<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
+<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="read" id="readTab" hidden>Reading</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
 <div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off"></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
 </header>
@@ -289,6 +300,20 @@ function wireSound(){document.querySelectorAll('[data-vol]').forEach((r)=>{r.oni
  document.querySelectorAll('[data-mute]').forEach((b)=>b.onclick=async()=>{sndBusy=0;await sndPost('mute',{id:b.dataset.mute,m:b.dataset.m,mix:sndMix,mode:snd.sonar.mode});await loadSound();render()});
  document.querySelectorAll('[data-mix]').forEach((b)=>b.onclick=()=>{sndMix=b.dataset.mix;render()});
  document.querySelectorAll('[data-sys]').forEach((b)=>b.onclick=()=>sndPost('system',{k:b.dataset.sys}))}
+// ---------- Reading ----------
+let reading=null;
+async function loadReading(){try{reading=await api('/api/manga')}catch(e){reading=null}$('#readTab').hidden=!(reading&&reading.configured)}
+function renderReading(){
+ const r=reading;
+ if(!r||!r.configured){$('#main').innerHTML='<div class="note2">Connect AniList on the Anime page in Crimson Vault to see your reading list here.</div>';return}
+ if(r.error){$('#main').innerHTML='<div class="note2">'+esc(r.error)+'</div>';return}
+ const now=r.entries.filter((e)=>e.status!=='PLANNING'),plan=r.entries.filter((e)=>e.status==='PLANNING');
+ const card=(e)=>'<div class="rd">'+(e.cover?'<img src="'+esc(e.cover)+'" alt="">':'<div class="ph"></div>')+'<div class="ri"><b>'+esc(e.title)+'</b><span class="rs">'+esc(e.kind)+' · '+(e.progress?'Chapter '+e.progress:'Not started')+(e.chapters?' of '+e.chapters:'')+'</span>'+
+  '<div class="rb"><button class="go" data-ro="'+e.id+'">Read on PC</button><a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">On phone</a>'+(r.canEdit?'<button data-rs="prev" data-id="'+e.id+'">−1</button><button data-rs="next" data-id="'+e.id+'">+1</button>':'')+'</div></div></div>';
+ $('#main').innerHTML=(now.length?'<div class="note2">Reading</div>'+now.map(card).join(''):'')+(plan.length?'<div class="note2">Plan to read</div>'+plan.map(card).join(''):'')+(!now.length&&!plan.length?'<div class="note2">Nothing on your reading list yet.</div>':'');
+ document.querySelectorAll('[data-ro]').forEach((b)=>b.onclick=async()=>{const x=await fetch('/api/manga/open/'+b.dataset.ro,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));toast(x.ok?'Opened on your PC':(x.error||'Could not open it'))});
+ document.querySelectorAll('[data-rs]').forEach((b)=>b.onclick=async()=>{const x=await fetch('/api/manga/'+b.dataset.rs+'/'+b.dataset.id,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));if(!x.ok){toast(x.error||'Could not save');return}const e=reading.entries.find((y)=>String(y.id)===b.dataset.id);if(e){e.progress=x.progress;if(e.status==='PLANNING')e.status='CURRENT'}renderReading()});
+}
 // ---------- Mouse and keyboard ----------
 let inputOn=false,speed=+(localStorage.getItem('cvSpeed')||1.6);
 async function loadInput(){try{inputOn=(await api('/api/input')).on}catch(e){inputOn=false}$('#padTab').hidden=!inputOn;if(!inputOn&&tab==='pad'){tab='lib';document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x.dataset.tab==='lib'))}}
@@ -342,7 +367,7 @@ const hrs=(m)=>!m?'':m<60?m+' min':(m/60).toFixed(m<600?1:0)+' hrs';
 const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
 const api=async(p,m='GET')=>{const r=await fetch(p,{method:m});if(r.status===401){location.reload();throw 0}return r.json()};
 const art=(it)=>it.cover?'<img loading="lazy" src="/cover/'+encodeURIComponent(it.id)+'">':'<div class="ini">'+esc((it.name.match(/[A-Za-z0-9]/)||['?'])[0])+'</div>';
-async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();if(tab!=='pad')render()}
+async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();if(tab!=='pad')render()}
 function list(){let l=lib.filter((it)=>!it.hidden);
  if(filter==='installed')l=l.filter((it)=>it.installed&&it.kind==='game');
  else if(filter==='owned')l=l.filter((it)=>!it.installed&&it.owned&&it.kind==='game');
@@ -355,6 +380,7 @@ function render(){$('#libBar').style.display=tab==='lib'?'':'none';
  if(tab==='sto')return renderStorage();
  if(tab==='mus')return renderMusic();
  if(tab==='pad')return renderPad();
+ if(tab==='read')return renderReading();
  const l=list();const run=lib.find((it)=>it.running);
  $('#main').innerHTML=miniHtml()+(run?'<div class="now"><b>Playing now</b> '+esc(run.name)+'</div>':'')+(l.length?'<div class="grid">'+l.map((it)=>'<button class="card'+(!it.installed&&it.owned?' ni':'')+'" data-id="'+esc(it.id)+'"><div class="art">'+art(it)+(it.running?'<span class="tag run">Playing</span>':!it.installed&&it.owned?'<span class="tag">Not installed</span>':'')+'</div><div class="name">'+esc(it.name)+'</div></button>').join('')+'</div>':'<div class="empty">Nothing here</div>');
  document.querySelectorAll('.card').forEach((c)=>c.onclick=()=>openSheet(c.dataset.id));wire()}
