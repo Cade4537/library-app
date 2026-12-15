@@ -804,7 +804,7 @@ function createWindow() {
   // Background mode follows every change in the window's state.
   for (const ev of ['show', 'hide', 'minimize', 'restore', 'focus', 'blur']) win.on(ev, () => { if (power) power.update(); });
   win.on('closed', () => { win = null; if (power) power.update(); });
-  win.on('resize', () => { if (streamView && streamView.full) streamView.layout(); });
+  win.on('resize', () => { if (streamView && streamView.full) streamView.layout(); if (manga && manga.full) manga.layout(); });
   win.webContents.on('did-finish-load', () => { if (power) sendTo('app:background', power.background); });
   // Closing the window keeps Crimson Vault running in the tray (unless turned off in Settings).
   win.on('close', (e) => {
@@ -962,7 +962,8 @@ function remoteApi() {
       if (!e) return { ok: false, error: 'Not on your list' };
       const t = e.targets[0];
       if (!t) return { ok: false, error: 'No reading site for this one yet. Add one on the Manga page.' };
-      manga.open(t.url, e);
+      const r = manga.open(t.url, e, { mode: manga.mode || 'inapp' });
+      if (r.mode === 'inapp') showWindow();
       sendTo('toast', { text: `Opened ${e.title} from your phone` });
       return { ok: true };
     },
@@ -1446,7 +1447,10 @@ function registerIpc() {
   ipcMain.handle('manga:search', async (_e, q) => { try { return { ok: true, results: await manga.search(q) }; } catch (e) { return { ok: false, error: e.message, results: [] }; } });
   ipcMain.handle('manga:save', async (_e, id, patch) => { try { return { ok: true, entry: await manga.save(id, patch || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('manga:open', (_e, url, entry, opts) => (manga ? manga.open(url, entry, opts || {}) : { ok: false }));
-  ipcMain.handle('manga:sites', (_e, list) => { if (manga) manga.setSites(list); return true; });
+  ipcMain.handle('manga:sites', (_e, list, mode) => { if (manga) { manga.setSites(list); if (['inapp', 'window', 'browser'].includes(mode)) manga.mode = mode; } return true; });
+  ipcMain.handle('reader:bounds', (_e, b) => { if (manga) manga.setBounds(b); });
+  ipcMain.handle('reader:cmd', (_e, cmd) => { if (manga && ['back', 'forward', 'reload', 'browser', 'window', 'close', 'full'].includes(cmd)) manga.command(cmd); });
+  ipcMain.handle('reader:state', () => (manga ? manga.state() : { open: false }));
   ipcMain.handle('anime:list', async (_e, force) => { try { return await anilist.list(!!force); } catch (e) { return { configured: anilist.configured, error: e.message, entries: (anilist.cache && anilist.cache.entries) || [] }; } });
   ipcMain.handle('anime:save', async (_e, mediaId, patch) => { try { return { ok: true, entry: await anilist.save(mediaId, patch || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('anime:search', async (_e, q) => { try { return { ok: true, results: await anilist.search(q) }; } catch (e) { return { ok: false, error: e.message, results: [] }; } });
@@ -1572,6 +1576,8 @@ if (!app.requestSingleInstanceLock()) {
     // 0.32.0: manga, manhwa and manhua from the same AniList account, with a reader window.
     manga = new Manga({
       store, anilist,
+      getWindow: () => win,
+      onState: (st) => sendTo('reader:state', st),
       onReadTime: (ms) => {
         const r = store.data.reading || (store.data.reading = { mins: {} });
         const k = dayKey();

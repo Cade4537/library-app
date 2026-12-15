@@ -63,7 +63,7 @@ Only when the related feature is on. Each request goes straight from your PC to 
 
 Links you click (store pages, guides, watch sites) open in your normal browser.
 
-**The Manga page** reads your AniList manga list (the same account as the Anime page). Read opens the series on a reading site in Crimson Vault's reader window, which has its own separate browser storage, or in your browser. In the reader, Crimson Vault reads only the page's title, to see which chapter you are on and save it to your AniList list after 90 seconds (when you are signed in), and counts the minutes the reader is open for Statistics. It never reads the page itself. The reading sites it suggests are official ones; a link you add yourself is opened exactly as you typed it.
+**The Manga page** reads your AniList manga list (the same account as the Anime page). Read opens the series on a reading site in Crimson Vault's reader (inside the main window or in its own window, both with their own separate browser storage), or in your browser. In the reader, Crimson Vault reads only the page's title, to see which chapter you are on and save it to your AniList list after 90 seconds (when you are signed in), and counts the minutes the reader is open for Statistics. It never reads the page itself. The reading sites it suggests are official ones; a link you add yourself is opened exactly as you typed it.
 
 ## The phone remote
 

@@ -17,21 +17,26 @@ function mgSites() {
   const l = prefs.get('readSites', null);
   return Array.isArray(l) ? l : MG_DEFAULT.map((d) => ({ domain: d }));
 }
-function mgSendSites() { if (api.mangaSites) api.mangaSites(mgSites()).catch(() => {}); }
+// Where Read opens: inside Crimson Vault (default), its own window, or your browser.
+function mgMode() { const m = prefs.get('readerMode', null); if (m) return m; return prefs.get('readerInApp', true) === false ? 'browser' : 'inapp'; }
+function mgSendSites() { if (api.mangaSites) api.mangaSites(mgSites(), mgMode()).catch(() => {}); }
 const mgSiteName = (s) => (s.custom ? s.name || 'My link' : MG_PRESETS[s.domain] || s.domain);
 
 async function mgLoad(force) {
   if (mgBusy) return;
   mgBusy = true;
-  try { await api.mangaSites(mgSites()); mgData = await api.mangaList(!!force); } catch (e) { mgData = { configured: true, error: e.message, entries: [] }; }
+  try { await api.mangaSites(mgSites(), mgMode()); mgData = await api.mangaList(!!force); } catch (e) { mgData = { configured: true, error: e.message, entries: [] }; }
   mgBusy = false;
   if (S.view.type === 'manga') renderMangaPage(true);
 }
 
 const mgChap = (e) => `${e.progress ? `Ch. ${e.progress}` : 'Not started'}${e.chapters ? ` / ${e.chapters}` : ''}`;
-function mgOpen(e, t, browser) {
+function mgOpen(e, t, other) {
   if (!t) { api.openExternal(e.url); return; }
-  api.mangaOpen(t.url, { mediaId: e.mediaId, title: e.title, progress: e.progress, chapters: e.chapters }, { browser: browser || prefs.get('readerInApp', true) === false });
+  // Shift+click: the browser, or (when the browser is your choice) inside Crimson Vault.
+  const mode = other ? (mgMode() === 'browser' ? 'inapp' : 'browser') : mgMode();
+  S.readerHidden = false;
+  api.mangaOpen(t.url, { mediaId: e.mediaId, title: e.title, progress: e.progress, chapters: e.chapters, cover: e.cover }, { mode });
 }
 function mgReadButton(e) {
   const ts = e.targets || [];
@@ -90,9 +95,9 @@ function mgSitesEditor() {
       h('div', { class: 'field', style: { marginTop: '12px' } }, h('label', {}, 'Your own link'),
         h('div', { class: 'help' }, 'For a site that is not listed. With {title} in it, Read searches that site for the series; without it, Read opens the link as it is.'),
         h('div', { class: 'row', style: { gap: '8px' } }, name, link, h('button', { class: 'btn', onclick: addCustom }, icon('plus'), 'Add'))),
-      h('label', { class: 'toggle-row', style: { marginTop: '10px' } },
-        h('input', { type: 'checkbox', checked: prefs.get('readerInApp', true), onchange: (ev) => prefs.set('readerInApp', ev.target.checked) }),
-        h('span', {}, h('b', {}, 'Read inside Crimson Vault'), h('span', { class: 'help' }, ' A reader window that saves your chapter to AniList after 90 seconds on it. Off: your browser. Shift+click Read for the other one.'))));
+      h('div', { class: 'field', style: { marginTop: '12px' } }, h('label', {}, 'Read opens'),
+        h('div', { class: 'seg' }, [['inapp', 'Inside Crimson Vault'], ['window', 'Its own window'], ['browser', 'My browser']].map(([k, n]) => h('button', { class: mgMode() === k ? 'on' : '', onclick: () => { prefs.set('readerMode', k); mgSendSites(); draw(); } }, n))),
+        h('div', { class: 'help' }, 'Inside Crimson Vault and its own window save your chapter to AniList after 90 seconds on it. Shift+click Read to use your browser instead.')));
   };
   draw();
   return box;
@@ -109,6 +114,8 @@ function renderMangaPage(force) {
     return;
   }
   void force;
+  const R = S.reader || { open: false };
+  if (R.open && !S.readerHidden) { fillEl(box, mgReaderLayout(R)); mgWatchHost(); setTimeout(syncDiscord, 0); return; }
   const tab = prefs.get('mangaTab', 'CURRENT');
   const kind = prefs.get('mangaKind', 'All');
   const genre = prefs.get('mangaGenre', '');
@@ -146,11 +153,42 @@ function renderMangaPage(force) {
       h('select', { class: 'text-input mg-genre', 'aria-label': 'Genre or tag', onchange: (ev) => { prefs.set('mangaGenre', ev.target.value); renderMangaPage(true); } },
         h('option', { value: '' }, 'Any genre or tag'), genres.map((g) => h('option', { value: g, selected: g === genre }, g))),
       search),
+    R.open ? h('button', { class: 'mg-resume', onclick: () => { S.readerHidden = false; renderMangaPage(true); } },
+      R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : h('span', { class: 'mg-resume-ic' }, icon('book')),
+      h('span', {}, h('b', {}, `Continue reading ${R.series ? R.series.title : R.title || 'where you left off'}`), h('i', {}, R.chapter ? `Chapter ${R.chapter} · ${R.host}` : R.host)), icon('chevronRight')) : null,
     mgData.error ? h('div', { class: 'help', style: { color: 'var(--accent)' } }, mgData.error) : null,
     results,
     h('section', { class: 'mg-sec' }, list.length ? h('div', { class: 'mg-grid' }, list.map((e) => mgCard(e, mgData.canEdit)))
       : h('div', { class: 'loading' }, all.length ? 'Nothing here with these filters.' : 'Your AniList reading list is empty. Search above to add a series.')),
     h('details', { class: 'mg-sites' }, h('summary', {}, 'Reading sites'), mgSitesEditor())));
+}
+
+// ---------- the reader, inside the window ----------
+function mgReaderLayout(R) {
+  const btn = (ic, title, cmd, dis) => h('button', { class: 'icon-btn', title, 'aria-label': title, disabled: !!dis, onclick: () => api.readerCmd(cmd) }, icon(ic));
+  const e = R.series && mgData && (mgData.entries || []).find((x) => x.mediaId === R.series.mediaId);
+  const canEdit = mgData && mgData.canEdit && e;
+  return h('div', { class: 'rd-wrap' + (R.full ? ' full' : '') },
+    h('div', { class: 'rd-bar' },
+      h('button', { class: 'btn ghost rd-list', title: 'Back to your list (the page stays open)', onclick: () => { S.readerHidden = true; renderMangaPage(true); setTimeout(syncDiscord, 0); } }, icon('chevron'), 'Your list'),
+      h('div', { class: 'rd-nav' }, btn('chevron', 'Back (Alt+Left)', 'back', !R.canBack), btn('chevronRight', 'Forward (Alt+Right)', 'forward', !R.canForward), btn('refresh', 'Reload', 'reload')),
+      h('div', { class: 'rd-title' },
+        R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : null,
+        h('div', {}, h('b', {}, R.series ? R.series.title : R.title || 'Reader'),
+          h('span', {}, [R.loading ? 'Loading' : '', R.chapter ? `Chapter ${R.chapter}` : '', e ? `${e.progress ? `read to ${e.progress}` : 'not started'}${e.chapters ? ` of ${e.chapters}` : ''}` : '', R.host].filter(Boolean).join(' · ')))),
+      canEdit ? h('div', { class: 'rd-ch' },
+        h('button', { class: 'icon-btn', title: 'One chapter back', onclick: () => mgStep(e, -1) }, '−'),
+        h('button', { class: 'btn', title: 'Save that you read this chapter', onclick: () => mgStep(e, 1) }, icon('check'), R.chapter && R.chapter > e.progress ? `Mark ch. ${R.chapter} read` : 'Chapter read')) : null,
+      h('div', { class: 'rd-tools' }, btn('expand', 'Full screen (F11)', 'full'), btn('external', 'Open this page in your browser', 'browser'), btn('copy', 'Pop out into its own window', 'window'), btn('close', 'Close the reader', 'close'))),
+    h('div', { id: 'readerHost', class: 'rd-host' }, R.loading ? h('div', { class: 'spinner' }) : null));
+}
+let mgHostObs = null;
+function mgWatchHost() {
+  const host = $('#readerHost');
+  if (!host || !window.ResizeObserver) return;
+  if (mgHostObs) mgHostObs.disconnect();
+  mgHostObs = new ResizeObserver(() => syncDiscord());
+  mgHostObs.observe(host);
 }
 
 function mangaTileText() {
@@ -161,5 +199,19 @@ function mangaTileText() {
 
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => { mgSendSites(); }, 600);
+  if (api.readerState) api.readerState().then((st) => { S.reader = st || { open: false }; }).catch(() => {});
+  if (api.onReaderState) api.onReaderState((st) => {
+    const was = S.reader && S.reader.open;
+    S.reader = st || { open: false };
+    // Opening a series brings you to it; closing it goes back to your list.
+    if (S.reader.open && !was) { S.readerHidden = false; if (S.view.type !== 'manga') { setView({ type: 'manga' }); return; } }
+    if (S.view.type === 'manga') {
+      // Small updates (title, chapter, loading) only redraw the bar, so the page does not flicker.
+      const bar = document.querySelector('.rd-wrap');
+      if (bar && S.reader.open && !S.readerHidden && was) { bar.replaceWith(mgReaderLayout(S.reader)); mgWatchHost(); setTimeout(syncDiscord, 0); }
+      else renderMangaPage(true);
+    }
+    syncDiscord();
+  });
   if (api.onMangaChanged) api.onMangaChanged(() => { mgData = null; if (S.view.type === 'manga') mgLoad(true); else mgLoad(false); });
 });

@@ -2,6 +2,15 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.32.0: Manga, manhwa and manhua
+
+- A **Manga** page (in the menu, the hub and the guide) with your AniList reading list: Reading, Plan to read, Completed, Paused and Dropped. Filter by type (manga, manhwa, manhua, light novel) and by any genre or tag, and search AniList to add a series.
+- **Read** opens the series where you read it, and the arrow beside it lists every other place. Official readers come first when AniList links the exact page: WEBTOON, MANGA Plus, VIZ, Tapas, K MANGA, Tappytoon, BOOK☆WALKER and Kindle. Under **Reading sites** you can reorder them or add **your own link**, with {title} for a search or without it to open a fixed page.
+- It opens in Crimson Vault's **reader window** (Alt+Left and Alt+Right go back and forward, F11 is full screen; pop ups are blocked). After 90 seconds on a chapter past your progress, the chapter is saved to AniList. Prefer your browser? Turn the reader off, or Shift+click Read.
+- **+1 and −1** chapter buttons when you are signed in to AniList.
+- The **phone remote** has a Reading tab: open a series in the reader on your PC, open it on your phone, or move the chapter count.
+- **Statistics** counts reading time too, in the totals, the calendar, the daily chart and the hover details.
+
 ## What's new in 0.31.0: Statistics for games, anime and music, and settings that stay
 
 **Statistics**

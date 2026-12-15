@@ -37,7 +37,7 @@ function setSideCollapsed(v) {
 // ---------- Embedded views (Xbox Remote Play) ----------
 // Discord and the Remote Play stream are native views laid over the page. They follow their
 // placeholder box, and step aside while a menu, dialog or controller mode is on top.
-const embedShown = { stream: false };
+const embedShown = { stream: false, reader: false };
 function syncEmbed(kind, hostSel, viewType, send) {
   if (!api || !send) return;
   const clear = !S.modals.length && !document.querySelector('#menuRoot .menu') && !S.guideOpen;
@@ -53,6 +53,8 @@ function syncEmbed(kind, hostSel, viewType, send) {
 }
 function syncDiscord() {
   syncEmbed('stream', '#streamHost', 'remoteplay', api && api.streamBounds);
+  // 0.32.1: the manga reader, laid over the Manga page.
+  syncEmbed('reader', '#readerHost', 'manga', api && api.readerBounds);
 }
 
 

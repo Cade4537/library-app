@@ -219,14 +219,12 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.32.0: Manga, manhwa and manhua
+## What's new in 0.32.1: reading inside the app
 
-- A **Manga** page (in the menu, the hub and the guide) with your AniList reading list: Reading, Plan to read, Completed, Paused and Dropped. Filter by type (manga, manhwa, manhua, light novel) and by any genre or tag, and search AniList to add a series.
-- **Read** opens the series where you read it, and the arrow beside it lists every other place. Official readers come first when AniList links the exact page: WEBTOON, MANGA Plus, VIZ, Tapas, K MANGA, Tappytoon, BOOK☆WALKER and Kindle. Under **Reading sites** you can reorder them or add **your own link**, with {title} for a search or without it to open a fixed page.
-- It opens in Crimson Vault's **reader window** (Alt+Left and Alt+Right go back and forward, F11 is full screen; pop ups are blocked). After 90 seconds on a chapter past your progress, the chapter is saved to AniList. Prefer your browser? Turn the reader off, or Shift+click Read.
-- **+1 and −1** chapter buttons when you are signed in to AniList.
-- The **phone remote** has a Reading tab: open a series in the reader on your PC, open it on your phone, or move the chapter count.
-- **Statistics** counts reading time too, in the totals, the calendar, the daily chart and the hover details.
+- Read now opens the series **inside the main window**, on the Manga page, instead of a separate window. A reader bar on top has back and forward, reload, the series and the chapter you are on, buttons to mark a chapter read, full screen (F11), open the page in your browser, pop it out into its own window, and close.
+- **Your list** takes you back to the Manga page while the page you were reading stays open; **Continue reading** brings it back where you were, and so does coming back to the Manga page from anywhere else.
+- Under **Reading sites, Read opens**, choose Inside Crimson Vault (the default), Its own window, or My browser. Shift+click Read uses your browser for that one time.
+- Opening a series from the phone remote opens it inside the app and brings the window to the front.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 
