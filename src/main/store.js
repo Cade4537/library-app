@@ -215,6 +215,24 @@ class Store {
     return found;
   }
 
+  // 0.33.0: a category's full path ("Games/Shooters"), and the reverse, creating what is missing.
+  categoryPath(id) {
+    const parts = [];
+    let c = this.cat(id);
+    for (let i = 0; c && i < 20; i++) { parts.unshift(c.name); c = c.parentId ? this.cat(c.parentId) : null; }
+    return parts.join('/');
+  }
+  makeCategoryPath(p) {
+    if (!p) return null;
+    let parent = null;
+    for (const part of String(p).split('/').slice(0, 8)) {
+      let c = this.data.categories.find((x) => x.parentId === parent && x.name.toLowerCase() === part.toLowerCase());
+      if (!c) c = this.addCategory(part.slice(0, 60), parent);
+      parent = c.id;
+    }
+    return parent;
+  }
+
   // Creates a category path (like "Apps/Creative/Adobe") the first time a suite needs it.
   // If the user deletes it later it is not recreated.
   ensureCategoryPath(p) {
@@ -380,8 +398,10 @@ class Store {
   updateItem(id, patch) {
     const it = this.data.items[id];
     if (!it) return null;
+    // 0.33.0: when each field was last changed by you, so Sync knows which PC's change is newer.
+    it.edits = it.edits || {};
     for (const k of ITEM_PATCH_FIELDS) {
-      if (k in patch) it[k] = patch[k];
+      if (k in patch) { it[k] = patch[k]; it.edits[k] = Date.now(); }
     }
     if ('categoryId' in patch) it.catAuto = false;
     // How play time is counted: 'window' (only with a window open), 'any' (any of its programs), or automatic.

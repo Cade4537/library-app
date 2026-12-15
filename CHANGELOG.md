@@ -2,6 +2,12 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.32.5: genres and tags on the Anime page
+
+- Under the tabs on the Anime page, **Genres** and **Tags** list every one in the tab you are on, with how many shows have it, so you can see what is there at a glance. Click one (like Isekai) to show only those; click it again, or Clear filter, to go back. The most common 18 tags show first, with All tags for the rest.
+- The search box finds tags as well as titles and genres.
+- A list saved before tags existed is fetched again once, so the tags fill in.
+
 ## What's new in 0.32.4: themes in the guide
 
 - The guide follows your theme, both inside the app and over games. **Tiles**: a squared, frosted slab with an accent strip on top and white focus rings. **Wave**: a rounded pane of blue glass with light, airy type. **Fusion**: your last game's art glows through the glass. **Blueprint**: a grid paper sheet with corner marks and plan style labels. **Classic** stays as it was.

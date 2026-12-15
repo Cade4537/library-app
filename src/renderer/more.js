@@ -551,6 +551,7 @@ function moreSettingsSections(s, state) {
     h('div', { class: 'field' }, remoteToggle, qr),
     h('div', { class: 'field' }, tsToggle, ts),
     h('div', { class: 'field' }, inToggle),
+    ...(typeof syncSettings === 'function' ? syncSettings() : []),
     ...qolSettings(s),
     ...(typeof plusSettings === 'function' ? plusSettings() : []),
     ...healthSection(),

@@ -75,6 +75,12 @@ The remote can show the song playing on your PC, send play, pause, next and prev
 
 **Mouse and keyboard** is a third switch, off by default. When on, your paired phone can move the pointer, click, scroll, type and press keys on this PC. Crimson Vault does not record what you type or where you click: each press is sent once to Windows and forgotten. Windows does not let it control programs running as administrator, the lock screen or permission (UAC) prompts.
 
+## Sync between your PCs
+
+Off by default (Settings, Sync). When on, Crimson Vault listens on port 47393 and only answers private home network addresses and Tailscale addresses; it never opens anything to the open internet. A PC can only sync after it was paired with a one time code shown on the other PC, and each paired PC has its own key, kept encrypted on disk.
+
+What is sent to your paired PCs: your play sessions and daily totals, music history (songs, artists, albums and play counts), anime and manga history, your library edits (favorites, names, notes, ratings, hidden, status, categories), your preferences, and the names you gave your profile and PCs. What is never sent: sign ins, keys and tokens, install folders and drives. A transfer file (Save transfer file) holds the same things, so treat it like your library file.
+
 ## Children
 
 Crimson Vault does not collect anything from anyone, so it collects nothing from children either. The services above have their own age rules.

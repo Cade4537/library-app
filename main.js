@@ -10,7 +10,10 @@ const { DiscordVoice } = require('./src/main/discordVoice');
 const { GgDeals } = require('./src/main/ggdeals');
 const { AnimeWatch, BROWSER: BROWSER_APP, dayKey } = require('./src/main/animewatch');
 const { Manga } = require('./src/main/manga');
+const { Sync, itemKey } = require('./src/main/sync');
+let sync = null;
 let manga = null;
+let applyingPrefs = false;
 let animeSites = [];
 let ggDeals = null;
 const { StreamView } = require('./src/main/streamView');
@@ -219,6 +222,24 @@ function musicData() {
   for (const k of ['songs', 'artists', 'months', 'days']) if (!d.music[k] || typeof d.music[k] !== 'object') d.music[k] = {};
   return d.music;
 }
+// 0.33.0: your music from this PC and your other PCs (Sync), added up song by song and artist by artist.
+function mergedMusic() {
+  const local = musicData();
+  const others = Object.values(store.data.syncDevices || {}).map((b) => b.music).filter(Boolean);
+  if (!others.length) return local;
+  const out = { songs: {}, artists: {}, albums: {}, months: {} };
+  const addMap = (dst, src) => { for (const [k, x] of Object.entries(src || {})) { const o = dst[k]; if (!o) { dst[k] = { ...x, songs: x.songs ? [...x.songs] : undefined }; continue; } o.n = (o.n || 0) + (x.n || 0); o.ms = (o.ms || 0) + (x.ms || 0); o.last = Math.max(o.last || 0, x.last || 0); if (x.songs) { o.songs = o.songs || []; for (const t of x.songs) if (!o.songs.includes(t)) o.songs.push(t); } if (!o.art && x.art) o.art = x.art; } };
+  for (const m of [local, ...others]) {
+    addMap(out.songs, m.songs); addMap(out.artists, m.artists); addMap(out.albums, m.albums);
+    for (const [mk, mo] of Object.entries(m.months || {})) {
+      const o = out.months[mk] || (out.months[mk] = { songs: {}, artists: {}, ms: 0 });
+      o.ms += mo.ms || 0;
+      for (const [k, n] of Object.entries(mo.songs || {})) o.songs[k] = (o.songs[k] || 0) + n;
+      for (const [k, n] of Object.entries(mo.artists || {})) o.artists[k] = (o.artists[k] || 0) + n;
+    }
+  }
+  return out;
+}
 function trimMusic(m) {
   const cut = (obj, max) => { const e = Object.entries(obj); if (e.length <= max) return; e.sort((a, b) => (b[1].last || 0) - (a[1].last || 0)); for (const [k] of e.slice(max)) delete obj[k]; };
   cut(m.songs, 2500); cut(m.artists, 800);
@@ -297,6 +318,7 @@ async function phoneArt(url) {
   if (out) { phoneArtCache.set(url, out); while (phoneArtCache.size > 20) phoneArtCache.delete(phoneArtCache.keys().next().value); }
   return out;
 }
+function localDaysOf() { return globalThis.__cvLocalDays ? globalThis.__cvLocalDays() : {}; }
 function helperMode() {
   const s = store.data.settings;
   const pad = s.guidePad === undefined ? 'both' : s.guidePad;
@@ -1199,6 +1221,17 @@ function registerIpc() {
   // 0.31.0: minutes played, watched and listened for each day (games come from play sessions, kept
   // as daily totals too so days stay after old sessions are trimmed).
   ipcMain.handle('stats:days', () => {
+    // 0.33.0: this PC's days plus those of your other PCs (Sync), added up.
+    const out = localDays();
+    for (const b of Object.values(store.data.syncDevices || {})) {
+      for (const [k, v] of Object.entries(b.days || {})) {
+        const o = out[k] || (out[k] = { g: 0, a: 0, m: 0, e: 0, r: 0 });
+        for (const f of ['g', 'a', 'm', 'e', 'r']) o[f] += Number(v[f]) || 0;
+      }
+    }
+    return out;
+  });
+  function localDays() {
     const d = store.data;
     if (!d.gameDays || typeof d.gameDays !== 'object') d.gameDays = {};
     const fresh = {};
@@ -1231,13 +1264,25 @@ function registerIpc() {
     }
     store.saveSoon();
     return out;
-  });
+  }
+  globalThis.__cvLocalDays = localDays;
   ipcMain.handle('stats:anime', () => {
-    const a = (store.data.anime && store.data.anime.series) || {};
-    return Object.values(a).map((x) => ({ id: x.id || 0, name: x.name, cover: x.cover || '', url: x.url || '', genres: x.genres || [], tags: x.tags || [], format: x.format || '', year: x.year || 0, total: x.total || 0, eps: (x.eps || []).length, n: x.n || 0, min: Math.round((x.ms || 0) / 60000), first: x.first || 0, last: x.last || 0 }));
+    // Your shows from every synced PC, joined by show (AniList id) and added up.
+    const all = {};
+    const add = (series) => { for (const [k, x] of Object.entries(series || {})) {
+      const o = all[k];
+      if (!o) { all[k] = { ...x, eps: [...(x.eps || [])] }; continue; }
+      o.ms = (o.ms || 0) + (x.ms || 0); o.n = (o.n || 0) + (x.n || 0);
+      for (const e of x.eps || []) if (!o.eps.includes(e)) o.eps.push(e);
+      o.first = Math.min(o.first || Infinity, x.first || Infinity); o.last = Math.max(o.last || 0, x.last || 0);
+      for (const f of ['cover', 'url', 'genres', 'tags', 'format', 'year', 'total', 'id']) if (!o[f] || (Array.isArray(o[f]) && !o[f].length)) o[f] = x[f];
+    } };
+    add(store.data.anime && store.data.anime.series);
+    for (const b of Object.values(store.data.syncDevices || {})) add(b.anime && b.anime.series);
+    return Object.values(all).map((x) => ({ id: x.id || 0, name: x.name, cover: x.cover || '', url: x.url || '', genres: x.genres || [], tags: x.tags || [], format: x.format || '', year: x.year || 0, total: x.total || 0, eps: (x.eps || []).length, n: x.n || 0, min: Math.round((x.ms || 0) / 60000), first: x.first || 0, last: x.last || 0 }));
   });
   ipcMain.handle('music:stats', () => {
-    const m = musicData();
+    const m = mergedMusic();
     const mo = m.months[monthKey()] || { songs: {}, artists: {}, ms: 0 };
     const top = (obj, by) => Object.values(obj).sort((a, b) => (b[by] || 0) - (a[by] || 0)).slice(0, 60);
     return {
@@ -1276,7 +1321,16 @@ function registerIpc() {
     if (!ggDeals) ggDeals = new GgDeals(() => store.data.settings);
     return ggDeals.prices(appid);
   });
-  ipcMain.handle('stats:sessions', () => (store.data.sessions || []).slice(-1000));
+  ipcMain.handle('stats:sessions', () => {
+    const own = (store.data.sessions || []).slice(-1000);
+    const devs = Object.values(store.data.syncDevices || {});
+    if (!devs.length) return own;
+    // Sessions from your other PCs, pointed at the same game here when you have it.
+    const byKey = new Map(Object.values(store.data.items).map((it) => [itemKey(it), it.id]));
+    const more = [];
+    for (const b of devs) for (const x of b.sessions || []) more.push({ id: byKey.get(x.k) || `sync:${x.k}`, s: x.s, e: x.e, console: !!x.c, pc: b.deviceName, name: (b.names || {})[x.k] });
+    return [...own, ...more].sort((a, b) => a.s - b.s).slice(-2500);
+  });
   ipcMain.handle('item:focus', (_e, id) => focusGame(store.data.items[id]));
 
   ipcMain.handle('settings:update', (_e, patch) => {
@@ -1359,7 +1413,32 @@ function registerIpc() {
   });
   // Preferences mirror (see dataguard.js): read once by the window's preload, written as they change.
   ipcMain.on('prefs:mirrorGet', (e) => { e.returnValue = dataGuard.mirrorGet(); });
-  ipcMain.on('prefs:mirror', (_e, obj) => dataGuard.mirrorSet(obj));
+  ipcMain.on('prefs:mirror', (_e, obj) => { if (dataGuard.mirrorSet(obj) && store && !applyingPrefs) { store.data.prefsAt = Date.now(); store.saveSoon(); } });
+  // ---------- 0.33.0: Sync between your PCs ----------
+  ipcMain.handle('sync:state', () => (sync ? sync.state() : { enabled: false, peers: [] }));
+  ipcMain.handle('sync:set', (_e, on) => sync.setEnabled(!!on));
+  ipcMain.handle('sync:code', () => sync.makeCode());
+  ipcMain.handle('sync:pair', (_e, addr, code) => sync.pair(addr, code));
+  ipcMain.handle('sync:now', async () => { await sync.syncAll(); return sync.state(); });
+  ipcMain.handle('sync:remove', (_e, id) => sync.removePeer(id));
+  ipcMain.handle('sync:names', (_e, profile, device) => { store.data.settings.syncProfileName = String(profile || '').slice(0, 40); store.data.settings.syncDeviceName = String(device || '').slice(0, 40); store.changed(); sync.emit(); return sync.state(); });
+  ipcMain.handle('sync:send', async (_e, id) => { const p = sync.peers().find((x) => x.id === id); return p ? sync.syncWith(p, { force: true }) : { ok: false, error: 'Not paired' }; });
+  ipcMain.handle('sync:export', async () => {
+    const r = await dialog.showSaveDialog(win, { title: 'Save a transfer file', defaultPath: `Crimson Vault transfer ${new Date().toISOString().slice(0, 10)}.cvsync`, filters: [{ name: 'Crimson Vault transfer', extensions: ['cvsync'] }] });
+    if (r.canceled || !r.filePath) return { ok: false };
+    require('fs').writeFileSync(r.filePath, require('zlib').gzipSync(Buffer.from(JSON.stringify(sync.exportFile()))));
+    return { ok: true, file: r.filePath };
+  });
+  ipcMain.handle('sync:import', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Open a transfer file', properties: ['openFile'], filters: [{ name: 'Crimson Vault transfer', extensions: ['cvsync'] }] });
+    if (r.canceled || !r.filePaths[0]) return { ok: false };
+    try {
+      let buf = require('fs').readFileSync(r.filePaths[0]);
+      if (buf.length > 80 * 1024 * 1024) return { ok: false, error: 'That file is too large.' };
+      try { buf = require('zlib').gunzipSync(buf); } catch {}
+      return sync.importFile(JSON.parse(buf.toString('utf8')));
+    } catch (e) { return { ok: false, error: `Could not read that file: ${e.message}` }; }
+  });
 
   ipcMain.handle('media:get', () => media.state);
   ipcMain.handle('media:command', (_e, cmd) => media.command(cmd));
@@ -1577,6 +1656,18 @@ if (!app.requestSingleInstanceLock()) {
     else diag.log(`sign ins could not be unlocked: ${store.unreadable.join(', ')}`);
     if (store.restoredFrom) diag.log(`library.json was unreadable; restored from ${store.restoredFrom}`);
     setInterval(() => dataGuard.flush(session), 3 * 60 * 1000);
+    sync = new Sync({
+      store, guard: dataGuard, localDays: () => localDaysOf(), log: (m) => diag.log(m),
+      onState: (st) => sendTo('sync:state', st),
+      onMerged: (r) => { pushUpdate(); if (r && r.changed) diag.log(`sync: ${r.changed} library changes from ${r.peer}`); },
+      onPrefs: (values) => {
+        // Preferences from your other PC go into this PC's windows (and the mirror) as they are.
+        applyingPrefs = true;
+        for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('prefs:apply', values); } catch {} }
+        setTimeout(() => { applyingPrefs = false; }, 20000);
+      },
+    });
+    sync.start();
     if (store.restoredFrom || dataGuard.restored.length) setTimeout(() => sendTo('toast', { text: store.restoredFrom ? 'Your library file was damaged, so Crimson Vault restored it from a backup.' : 'Crimson Vault put your saved sign ins back after they went missing.' }), 5000);
     covers = new CoverService({ store, cacheDir: app.getPath('userData'), getFileIcon: (p, o) => app.getFileIcon(p, o) });
     await covers.init();
@@ -1717,6 +1808,7 @@ if (!app.requestSingleInstanceLock()) {
     rpcMusic.set(null); rpcMusic.close();
     rpcAnime.set(null); rpcAnime.close();
     if (discordVoice) discordVoice.close();
+    if (sync) sync.stop();
     if (store) store.saveNow();
     dataGuard.flush(require('electron').session);
     if (media) { media.enabled = false; media.stop(); }

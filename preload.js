@@ -12,6 +12,13 @@ try {
     for (const [k, v] of Object.entries(mirror)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
   }
   localStorage.setItem(MARK, '1');
+  // 0.33.0: preferences from your other PC (Sync) are written here, then the page applies them.
+  ipcRenderer.on('prefs:apply', (_e, values) => {
+    try {
+      for (const [k, v] of Object.entries(values || {})) if (typeof v === 'string' && k.startsWith('lib.') && localStorage.getItem(k) !== v) localStorage.setItem(k, v);
+      window.dispatchEvent(new Event('cv-prefs'));
+    } catch {}
+  });
   let last = '';
   const snap = () => {
     try {
@@ -50,6 +57,17 @@ contextBridge.exposeInMainWorld('library', {
   toggleFullscreen: call('app:toggleFullscreen'),
   openExternal: call('app:openExternal'),
   changelog: call('app:changelog'),
+  syncState: call('sync:state'),
+  syncSet: call('sync:set'),
+  syncCode: call('sync:code'),
+  syncPair: call('sync:pair'),
+  syncNow: call('sync:now'),
+  syncRemove: call('sync:remove'),
+  syncNames: call('sync:names'),
+  syncSend: call('sync:send'),
+  syncExport: call('sync:export'),
+  syncImport: call('sync:import'),
+  onSyncState: (cb) => ipcRenderer.on('sync:state', (_e, v) => cb(v)),
   copyText: call('app:copyText'),
   getUpdate: call('update:get'),
   checkUpdate: call('update:check'),

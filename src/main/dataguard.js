@@ -106,7 +106,12 @@ class DataGuard {
     if (keys.length < 3 && Object.keys(prev).length > 10) return;
     const clean = {};
     for (const k of keys.slice(0, 2000)) { const v = obj[k]; if (typeof v === 'string' && v.length < 200000) clean[k] = v; }
-    try { writeAtomic(this.mirrorFile, JSON.stringify(clean)); } catch {}
+    const text = JSON.stringify(clean);
+    if (this.lastMirror === undefined) { try { this.lastMirror = fs.readFileSync(this.mirrorFile, 'utf8'); } catch { this.lastMirror = ''; } }
+    if (text === this.lastMirror) return false;
+    this.lastMirror = text;
+    try { writeAtomic(this.mirrorFile, text); } catch {}
+    return true; // changed: Sync uses this to know your preferences are newer
   }
 
   // Writes Electron's storage to disk now (cookies for sign ins, Local Storage).

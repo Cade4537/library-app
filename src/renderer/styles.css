@@ -2671,3 +2671,30 @@ body.theme-blueprint .gd-time b { font-family: 'Bahnschrift', 'DIN Alternate', '
 .an-tag i { font-style: normal; color: var(--muted); font-size: 11px; }
 .an-tag.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .an-tag.on i { color: var(--accent-ink); opacity: .8; }
+
+/* ---------- 0.33.0: Sync ---------- */
+.sy { display: flex; flex-direction: column; gap: 12px; }
+.sy-names { gap: 12px; } .sy-names .field { flex: 1; margin: 0; }
+.sy-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.sy-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); }
+.sy-addrs { display: flex; flex-wrap: wrap; gap: 6px; }
+.sy-addrs .chip { cursor: pointer; border: 1px solid var(--line); }
+.sy-addrs code { font-size: 12px; margin-left: 4px; }
+.sy-code { display: flex; align-items: baseline; gap: 10px; font: 700 30px/1 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .12em; color: var(--text); }
+.sy-code i { font-style: normal; font-weight: 400; font-size: 12px; line-height: 1.2; font-family: 'Segoe UI', sans-serif; letter-spacing: 0; color: var(--muted); }
+.sy-card .row .text-input:first-child { flex: 1; min-width: 0; }
+.sy-card .row { flex-wrap: wrap; }
+.sy-code-in { width: 120px; flex: none; text-transform: uppercase; letter-spacing: .1em; }
+.sy-peers { display: flex; flex-direction: column; gap: 8px; }
+.sy-peer { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); }
+.sy-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); flex: none; }
+.sy-dot.on { background: #3ddc84; box-shadow: 0 0 8px rgba(61,220,132,.6); }
+.sy-dot.off { background: #f5a524; }
+.sy-pi { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sy-pi span { color: var(--muted); font-size: 12.5px; }
+#syncBtn { position: relative; }
+#syncBtn .sy-light { position: absolute; right: 5px; bottom: 5px; width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 2px var(--bg); }
+#syncBtn.bad .sy-light { background: #f5a524; }
+#syncBtn.busy .ic { animation: syncSpin 1s linear infinite; }
+@keyframes syncSpin { to { transform: rotate(360deg); } }
+body.calm #syncBtn.busy .ic { animation: none; }

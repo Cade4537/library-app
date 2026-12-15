@@ -481,6 +481,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.33.0': ['Sync between your PCs (Settings, Sync): pair your laptop once with a code, and your history and statistics, music, anime and manga, favorites, names, notes, ratings, categories and preferences stay in step over your home network or Tailscale', 'Sign ins, keys and install folders never leave the PC', 'Statistics adds up every PC without counting anything twice', 'One time transfer by file for a PC that cannot reach this one', 'A sync light in the top bar shows when your PCs last synced'],
   '0.32.5': ['Anime page: every genre and tag in the tab you are on, with how many shows have it. Click one (like Isekai) to see only those, click again or Clear filter to go back', 'The search box finds tags too'],
   '0.32.4': ['Themes now reach the guide too, in the app and over games: Tiles is a squared frosted slab, Wave a pane of blue glass, Fusion lets your last game glow through, and Blueprint is a drawing sheet with corner marks', 'Changing the theme or accent in the app updates the guide over games right away'],
   '0.32.3': ['Fixed: the manga reader (and the Xbox Remote Play stream) sat off to one side when the app was zoomed in or out', 'The reader page now fills its whole panel, edge to edge'],
