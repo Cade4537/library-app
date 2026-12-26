@@ -135,7 +135,7 @@
     if (document.documentElement.classList.contains('overlay-mode')) { setTimeout(() => requestAnimationFrame(poll), 1000); return; }
     // While another app (like a game) has focus, check far less often: input is ignored then anyway.
     if (!document.hasFocus()) { setTimeout(() => requestAnimationFrame(poll), 400); return; }
-    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && !g.cvPhone) : [];
     if (pads.length && document.hasFocus()) {
       const pressed = (i) => pads.some((g) => g.buttons[i] && g.buttons[i].pressed);
       const axis = (i) => {

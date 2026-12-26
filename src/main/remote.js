@@ -164,6 +164,12 @@ class RemoteServer {
     if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? await this.api.media(url.searchParams.get('k') || '') : { active: false });
     const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
     if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
+    // Arcade: open a game on the PC and use the phone as its controller.
+    if (url.pathname === '/api/arcade' && req.method === 'GET') return this.send(res, 200, this.api.arcade ? await this.api.arcade() : { games: [] });
+    const ao = url.pathname.match(/^\/api\/arcade\/open\/([a-z0-9]{1,20})$/);
+    if (ao && req.method === 'POST') return this.send(res, 200, this.api.arcadeOpen ? this.api.arcadeOpen(ao[1]) : { ok: false });
+    if (url.pathname === '/api/arcade/close' && req.method === 'POST') return this.send(res, 200, this.api.arcadeClose ? this.api.arcadeClose() : { ok: false });
+    if (url.pathname === '/api/pad' && req.method === 'POST') return this.send(res, 200, this.api.pad ? this.api.pad(url.searchParams.get('m')) : { ok: false });
     // Reading list (manga, manhwa, manhua).
     if (url.pathname === '/api/manga' && req.method === 'GET') return this.send(res, 200, this.api.manga ? await this.api.manga() : { configured: false, entries: [] });
     const mo = url.pathname.match(/^\/api\/manga\/(open|next|prev)\/(\d{1,9})$/);
@@ -258,6 +264,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 .sysv{display:flex;gap:10px;align-items:center}.sysv .btn{flex:1;height:48px}
 .modes{display:flex;gap:6px;margin-bottom:10px}.modes button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}.modes button.on{background:#fff;color:#000}
 .note2{color:var(--m);font-size:12.5px;margin:6px 2px 10px}
+.ag{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ag button{text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--p);color:var(--t);display:flex;flex-direction:column;gap:3px;min-height:86px}
+.ag b{font-size:14.5px}.ag span{color:var(--m);font-size:12px;line-height:1.3}.ag i{font-style:normal;color:var(--a);font-size:11.5px;margin-top:auto}
+.ctl{position:fixed;inset:0;z-index:50;background:#0b0b0d;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+.ctl-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);width:100%;box-sizing:border-box}.ctl-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl-top button{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700}
+.ctl-body{flex:1;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;gap:12px}
+.dpad{position:relative;width:min(44vw,210px);aspect-ratio:1}
+.dpad button,.abxy button,.mid button{position:absolute;border:1px solid #2a2a30;background:#1c1c21;color:#e6e6ea;font-weight:800;font-size:18px;touch-action:none}
+.dpad button{width:34%;height:34%;border-radius:12px}.dpad .u{left:33%;top:0}.dpad .d{left:33%;bottom:0}.dpad .l{left:0;top:33%}.dpad .r{right:0;top:33%}
+.abxy{position:relative;width:min(44vw,210px);aspect-ratio:1}.abxy button{width:36%;height:36%;border-radius:50%;font-size:20px}
+.abxy .a{left:32%;bottom:0;background:#1f6f3a;border-color:#2e9c55}.abxy .b{right:0;top:32%;background:#7a1f26;border-color:#b02a35}.abxy .x{left:0;top:32%;background:#1f4b85;border-color:#2c6bc0}.abxy .y{left:32%;top:0;background:#7a6214;border-color:#b08d1c}
+.mid{position:relative;width:110px;height:60px;flex:none}.mid button{width:48px;height:34px;border-radius:999px;font-size:12px;top:13px}.mid .v{left:0}.mid .m{right:0}
+.ctl button.on{filter:brightness(1.6);transform:scale(.95)}
+.ctl-hint{text-align:center;color:var(--m);font-size:12px;padding:0 14px 12px}
+@media (orientation:portrait){.ctl-body{flex-direction:column;justify-content:center;gap:28px}.ctl-row{display:flex;width:100%;justify-content:space-between;align-items:center}}
 .rd{display:flex;gap:12px;padding:10px;border-radius:14px;background:var(--p);border:1px solid var(--line);margin-bottom:8px}.rd img,.rd .ph{width:58px;height:82px;border-radius:8px;object-fit:cover;background:var(--p2);flex:none}
 .rd .ri{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rd .rs{color:var(--m);font-size:12.5px}
 .rd .rb{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}.rd .rb button,.rd .rb a{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}
@@ -271,7 +292,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 .spd{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--m);font-size:13px}.spd input{flex:1}
 </style></head><body>
 <header><div class="brand"><span class="gem"></span>Crimson Vault</div>
-<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="read" id="readTab" hidden>Reading</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
+<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="arc">Arcade</button><button data-tab="read" id="readTab" hidden>Reading</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
 <div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off"></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
 </header>
@@ -300,6 +321,44 @@ function wireSound(){document.querySelectorAll('[data-vol]').forEach((r)=>{r.oni
  document.querySelectorAll('[data-mute]').forEach((b)=>b.onclick=async()=>{sndBusy=0;await sndPost('mute',{id:b.dataset.mute,m:b.dataset.m,mix:sndMix,mode:snd.sonar.mode});await loadSound();render()});
  document.querySelectorAll('[data-mix]').forEach((b)=>b.onclick=()=>{sndMix=b.dataset.mix;render()});
  document.querySelectorAll('[data-sys]').forEach((b)=>b.onclick=()=>sndPost('system',{k:b.dataset.sys}))}
+// ---------- Arcade: the phone as the controller ----------
+let arcade=null;
+async function loadArcade(){try{arcade=await api('/api/arcade')}catch(e){arcade=null}}
+function renderArcadeTab(){
+ const a=arcade;
+ if(!a||!a.games||!a.games.length){$('#main').innerHTML='<div class="note2">Open Crimson Vault on your PC to play its Arcade from here.</div>';return}
+ $('#main').innerHTML='<div class="note2">The game plays on your PC screen; your phone becomes the controller.</div><div class="ag">'+a.games.map((g)=>'<button data-ag="'+esc(g.id)+'"><b>'+esc(g.name)+'</b><span>'+esc(g.sub)+'</span><i>'+esc(g.bestLabel)+': '+esc(g.best)+'</i></button>').join('')+'</div>';
+ document.querySelectorAll('[data-ag]').forEach((b)=>b.onclick=async()=>{const x=await fetch('/api/arcade/open/'+b.dataset.ag,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));if(!x.ok){toast('Could not open it');return}openController(b.querySelector('b').textContent)});
+}
+// Buttons send which are held (as one number) when it changes, and again every 400 ms while held.
+const BITS={a:0,b:1,x:2,y:3,view:8,menu:9,up:12,down:13,left:14,right:15};
+let padMask=0,padBeat=0,padSending=false,padQ=[];
+// Every change is sent in order, so even a quick tap (down then up) reaches the PC.
+function padSend(){if(padQ[padQ.length-1]!==padMask||!padSending)padQ.push(padMask);padNext()}
+function padNext(){if(padSending||!padQ.length)return;padSending=true;const m=padQ.shift();fetch('/api/pad?m='+m,{method:'POST'}).catch(()=>{}).finally(()=>{padSending=false;padNext()})}
+function openController(name){
+ const el=document.createElement('div');el.className='ctl';
+ el.innerHTML='<div class="ctl-top"><b>'+esc(name)+'</b><button data-q="1">Quit game</button><button data-x="1">Done</button></div>'+
+  '<div class="ctl-body"><div class="dpad"><button class="u" data-b="up">▲</button><button class="l" data-b="left">◀</button><button class="r" data-b="right">▶</button><button class="d" data-b="down">▼</button></div>'+
+  '<div class="mid"><button class="v" data-b="view">Back</button><button class="m" data-b="menu">Menu</button></div>'+
+  '<div class="abxy"><button class="y" data-b="y">Y</button><button class="x" data-b="x">X</button><button class="b" data-b="b">B</button><button class="a" data-b="a">A</button></div></div>'+
+  '<div class="ctl-hint">A to start and jump, B to go back, Menu to pause. Turn your phone sideways for room.</div>';
+ document.body.appendChild(el);
+ const held=new Map();
+ const recompute=()=>{let m=0;held.forEach((b)=>{m|=1<<BITS[b]});if(m!==padMask){const pressed=m&~padMask;padMask=m;padSend();if(pressed&&navigator.vibrate)navigator.vibrate(12)}el.querySelectorAll('[data-b]').forEach((x)=>x.classList.toggle('on',!!(padMask&(1<<BITS[x.dataset.b]))))};
+ // Each finger is tracked, and sliding a finger onto another button moves the press there (like a real pad).
+ const at=(e)=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.dataset&&t.dataset.b?t.dataset.b:null};
+ el.addEventListener('pointerdown',(e)=>{const b=at(e);if(!b)return;e.preventDefault();held.set(e.pointerId,b);recompute()});
+ el.addEventListener('pointermove',(e)=>{if(!held.has(e.pointerId))return;const b=at(e);if(b&&b!==held.get(e.pointerId)){held.set(e.pointerId,b);recompute()}});
+ const up=(e)=>{if(held.delete(e.pointerId))recompute()};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('contextmenu',(e)=>e.preventDefault());
+ padBeat=setInterval(()=>{if(padMask)padSend()},400);
+ const done=()=>{held.clear();recompute();clearInterval(padBeat);el.remove()};
+ el.querySelector('[data-x]').onclick=done;
+ el.querySelector('[data-q]').onclick=()=>{fetch('/api/arcade/close',{method:'POST'}).catch(()=>{});done()};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){held.clear();recompute()}});
+}
 // ---------- Reading ----------
 let reading=null;
 async function loadReading(){try{reading=await api('/api/manga')}catch(e){reading=null}$('#readTab').hidden=!(reading&&reading.configured)}
@@ -367,7 +426,7 @@ const hrs=(m)=>!m?'':m<60?m+' min':(m/60).toFixed(m<600?1:0)+' hrs';
 const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
 const api=async(p,m='GET')=>{const r=await fetch(p,{method:m});if(r.status===401){location.reload();throw 0}return r.json()};
 const art=(it)=>it.cover?'<img loading="lazy" src="/cover/'+encodeURIComponent(it.id)+'">':'<div class="ini">'+esc((it.name.match(/[A-Za-z0-9]/)||['?'])[0])+'</div>';
-async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();if(tab!=='pad')render()}
+async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();await loadArcade();if(tab!=='pad'&&!document.querySelector('.ctl'))render()}
 function list(){let l=lib.filter((it)=>!it.hidden);
  if(filter==='installed')l=l.filter((it)=>it.installed&&it.kind==='game');
  else if(filter==='owned')l=l.filter((it)=>!it.installed&&it.owned&&it.kind==='game');
@@ -381,6 +440,7 @@ function render(){$('#libBar').style.display=tab==='lib'?'':'none';
  if(tab==='mus')return renderMusic();
  if(tab==='pad')return renderPad();
  if(tab==='read')return renderReading();
+ if(tab==='arc')return renderArcadeTab();
  const l=list();const run=lib.find((it)=>it.running);
  $('#main').innerHTML=miniHtml()+(run?'<div class="now"><b>Playing now</b> '+esc(run.name)+'</div>':'')+(l.length?'<div class="grid">'+l.map((it)=>'<button class="card'+(!it.installed&&it.owned?' ni':'')+'" data-id="'+esc(it.id)+'"><div class="art">'+art(it)+(it.running?'<span class="tag run">Playing</span>':!it.installed&&it.owned?'<span class="tag">Not installed</span>':'')+'</div><div class="name">'+esc(it.name)+'</div></button>').join('')+'</div>':'<div class="empty">Nothing here</div>');
  document.querySelectorAll('.card').forEach((c)=>c.onclick=()=>openSheet(c.dataset.id));wire()}

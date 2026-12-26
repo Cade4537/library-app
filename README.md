@@ -219,17 +219,11 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.33.0: Sync between your PCs
+## What's new in 0.34.0: the Arcade from your phone
 
-Link this PC to your others (your laptop, say) under **Settings, Sync**. There is no server and no password: a profile name, and PCs paired once with a code.
-
-- **Pairing**: turn on Sync on both PCs. On one, press **Show a pairing code**; on the other, type that PC's address (its Tailscale address, 100.x.x.x, or its home network address) and the code. The code works once, for 10 minutes.
-- **What syncs**: play history and statistics, music history, anime and manga history (with genres and tags), favorites, custom names, notes, ratings, hidden games, status, categories, and your preferences (theme, accent, key binds, reading and watch sites).
-- **What never syncs**: sign ins and keys (Xbox, Steam, Epic, Ubisoft, Discord, AniList, API keys), install folders and drives, and per PC things like zoom and the reader's width.
-- **How**: while both PCs are on and can reach each other over your home network or Tailscale, they sync every 5 minutes (and right after pairing; **Sync now** any time). It never goes over the open internet; the PC only answers private and Tailscale addresses, with a separate key for each paired PC (kept encrypted).
-- **Nothing counted twice**: each PC's own history is kept under that PC, and Statistics adds them up. Library edits and preferences go by newest change wins. Games match by what they are (the same Steam game on both), so a game installed on only one PC still keeps its notes and history.
-- **Send everything** pushes all of it to a paired PC now, your preferences included. **Save transfer file** and **Import a file** do a one time transfer for a PC that cannot reach this one (the file holds no sign ins or keys).
-- A small **sync light** in the top bar shows when your PCs last synced (amber when they cannot reach each other).
+- The phone remote has an **Arcade** tab with every game and your best score. Tap one and it opens on your PC (the window comes to the front), and your phone turns into its **controller**: a D pad, A, B, X, Y, Back and Menu.
+- It works like a real controller in every game: hold a direction to keep moving, use two fingers at once, and slide a finger from one button to the next. The phone buzzes softly on each press. Turn it sideways for the most room.
+- **Quit game** closes the game on the PC; **Done** just puts the controller away. If the phone loses its connection, every button is let go so nothing gets stuck.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

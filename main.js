@@ -989,6 +989,23 @@ function remoteApi() {
       sendTo('toast', { text: `Opened ${e.title} from your phone` });
       return { ok: true };
     },
+    // 0.34.0: the Arcade from your phone. The game plays on the PC; the phone is the controller.
+    async arcade() {
+      if (!win || win.isDestroyed()) return { games: [] };
+      try {
+        const games = await win.webContents.executeJavaScript(`(typeof ARCADE !== 'undefined' ? ARCADE.map((g) => { let b = ''; try { b = g.best(); } catch {} return { id: g.id, name: g.name, sub: g.sub, best: typeof b === 'number' ? b.toLocaleString() : String(b), bestLabel: g.bestLabel }; }) : [])`);
+        const open = await win.webContents.executeJavaScript(`(() => { const t = document.querySelector('.game .game-title'); return t ? t.textContent : ''; })()`);
+        return { games, open };
+      } catch { return { games: [] }; }
+    },
+    arcadeOpen(id) {
+      if (!/^[a-z0-9]{1,20}$/.test(String(id)) || !win || win.isDestroyed()) return { ok: false };
+      showWindow(); win.focus();
+      win.webContents.executeJavaScript(`(() => { const g = document.querySelector('.game .game-close'); if (g) g.click(); setView({ type: 'arcade' }); setTimeout(() => openGame(${JSON.stringify(String(id))}), g ? 400 : 150); })()`).catch(() => {});
+      return { ok: true };
+    },
+    arcadeClose() { if (win && !win.isDestroyed()) win.webContents.executeJavaScript(`(() => { const g = document.querySelector('.game .game-close'); if (g) g.click(); })()`).catch(() => {}); return { ok: true }; },
+    pad(mask) { if (win && !win.isDestroyed()) win.webContents.send('phone:pad', Math.max(0, Math.min(0xffff, Number(mask) || 0))); return { ok: true }; },
     async mangaStep(id, d) {
       if (!manga) return { ok: false };
       const l = await manga.list(false).catch(() => null);
