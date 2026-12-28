@@ -2727,3 +2727,43 @@ body.calm .rd-load { animation: none; background: var(--accent); opacity: .5; }
 .bk-row > div { display: flex; flex-direction: column; }
 .bk-row span { color: var(--muted); font-size: 12px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 0.36.0: Statistics tabs ---------- */
+.st-off { display: none !important; }
+.st-tabs { position: sticky; top: 0; z-index: 5; align-self: flex-start; margin-bottom: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+
+/* ---------- 0.36.0: advanced search (Anime and Manga) ---------- */
+.adv { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; }
+.adv-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.adv-qwrap { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 38px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.adv-qwrap .ic { color: var(--muted); width: 16px; height: 16px; flex: none; }
+.adv-q { flex: 1; border: 0 !important; background: transparent !important; height: 36px; padding: 0 !important; box-shadow: none !important; }
+.adv-pill { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer; }
+.adv-pill .ic { width: 14px; height: 14px; color: var(--muted); }
+.adv-pill i { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; display: inline-grid; place-items: center; }
+.adv-pill.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.adv-pill:hover { border-color: var(--accent); }
+.adv-panel { position: absolute; top: calc(100% + 6px); z-index: 30; width: min(560px, calc(100vw - 80px)); max-height: min(60vh, 520px); overflow: auto; padding: 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px; }
+.adv-ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sm-seg button { height: 26px; padding: 0 10px; font-size: 12px; }
+.adv-find { height: 32px; }
+.adv-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.adv-chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.adv-chip i { font-style: normal; color: var(--muted); font-size: 11px; }
+.adv-chip .ic { width: 12px; height: 12px; }
+.adv-chip.inc { background: color-mix(in srgb, #22c55e 22%, var(--panel)); border-color: #22c55e; }
+.adv-chip.exc { background: color-mix(in srgb, #ef4444 20%, var(--panel)); border-color: #ef4444; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.4); }
+.adv-list { display: flex; flex-direction: column; gap: 2px; }
+.adv-opt { text-align: left; padding: 8px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
+.adv-opt:hover { background: var(--panel-3); }
+.adv-opt.on { color: var(--accent); font-weight: 700; }
+.adv-years { gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.adv-years select { width: auto; height: 32px; }
+.adv-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.adv-tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.adv-tag .ic { width: 11px; height: 11px; color: var(--muted); }
+.adv-tag.inc { border-color: #22c55e; }
+.adv-tag.exc { border-color: #ef4444; }
+.adv-count { color: var(--muted); font-size: 12.5px; margin-left: 4px; }
+.mg-addrow { display: flex; }
+.mg-addrow .mg-add { flex: 1; height: 38px; }

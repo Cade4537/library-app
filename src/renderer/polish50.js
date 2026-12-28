@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (!typing && e.key === '/' && S.view && S.view.type === 'manga') {
-      const f = document.getElementById('mgSearch');
+      const f = document.querySelector('#mangaView .adv-q');
       if (f) { e.preventDefault(); e.stopPropagation(); f.focus(); f.select(); }
       return;
     }
@@ -143,3 +143,39 @@ function spTopGame(t) {
   const it = S.byId.get(top[0]);
   return `${it ? displayName(it) : 'A game'} · ${spMin(top[1])}`;
 }
+
+// ---------- 0.36.0: Statistics in tabs: Overview, Games, Anime, Music ----------
+// The page used to be one long scroll. Each card is sorted into a tab (cards that load later too).
+const ST_TABS = [['overview', 'Overview'], ['games', 'Games'], ['anime', 'Anime'], ['music', 'Music']];
+function stSecOf(el) {
+  if (el.classList.contains('st-tabs')) return 'all';
+  if (el.classList.contains('sp-summary') || el.classList.contains('st-recap')) return 'overview';
+  if (el.querySelector('.sp-cal, .sp-days, .sp-week')) return 'overview';
+  if (el.classList.contains('sp-anime') || el.querySelector('.sp-anime')) return 'anime';
+  const t = el.querySelector(':scope > .section-title, :scope > .sec-head .section-title');
+  if (t && /^Music/.test(t.textContent)) return 'music';
+  return 'games';
+}
+function stApply() {
+  const box = document.getElementById('statsView');
+  if (!box) return;
+  const tab = prefs.get('statsTab', 'overview');
+  const mark = (el) => { const sec = el.dataset.sec || (el.dataset.sec = stSecOf(el)); el.classList.toggle('st-off', sec !== 'all' && sec !== tab); };
+  for (const el of box.children) {
+    if (el.classList.contains('sp-top')) { for (const c of el.children) mark(c); el.classList.toggle('st-off', ![...el.children].some((c) => !c.classList.contains('st-off'))); }
+    else mark(el);
+  }
+  const bar = box.querySelector('.st-tabs');
+  if (bar) bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('statsView');
+  if (!box) return;
+  const ensureBar = () => {
+    if (box.querySelector(':scope > .st-tabs') || !box.children.length) return;
+    const bar = h('div', { class: 'st-tabs seg', role: 'tablist' }, ST_TABS.map(([k, n]) => h('button', { 'data-t': k, role: 'tab', onclick: () => { prefs.set('statsTab', k); stApply(); document.getElementById('content').scrollTop = 0; } }, n)));
+    box.prepend(bar);
+  };
+  let busy = false;
+  new MutationObserver(() => { if (busy) return; busy = true; requestAnimationFrame(() => { ensureBar(); stApply(); busy = false; }); }).observe(box, { childList: true, subtree: true });
+});

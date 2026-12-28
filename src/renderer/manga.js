@@ -11,7 +11,7 @@ const MG_PRESETS = {
 const MG_DEFAULT = ['webtoons.com', 'mangaplus.shueisha.co.jp', 'viz.com', 'tapas.io'];
 const MG_TABS = [['CURRENT', 'Reading'], ['PLANNING', 'Plan to read'], ['COMPLETED', 'Completed'], ['PAUSED', 'Paused'], ['DROPPED', 'Dropped']];
 const MG_KINDS = ['All', 'Manga', 'Manhwa', 'Manhua', 'Light novel'];
-let mgData = null, mgBusy = false, mgQuery = '', mgResults = null;
+let mgData = null, mgBusy = false, mgQuery = '', mgResults = null, mgFilterQ = '', mgAddOpen = false;
 
 function mgSites() {
   const l = prefs.get('readSites', null);
@@ -141,13 +141,22 @@ function renderMangaPage(force) {
   const counts = {}; for (const e of all) counts[e.status] = (counts[e.status] || 0) + 1;
   const statusOf = (e) => (e.status === 'REPEATING' ? 'CURRENT' : e.status);
   const genres = [...new Set(all.flatMap((e) => [...e.genres, ...e.tags]))].sort();
-  const list = all.filter((e) => statusOf(e) === tab && (kind === 'All' || e.kind === kind) && (!genre || e.genres.includes(genre) || e.tags.includes(genre)));
+  // 0.36.0: advanced search over your list (filters.js); the type is the format here.
+  void kind; void genre;
+  const inTab = all.filter((e) => statusOf(e) === tab).map((e) => ({ ...e, format: e.kind }));
+  const adv = advState('manga');
+  const list = inTab.filter((e) => advMatch(adv, e, mgFilterQ)).map((e) => all.find((x) => x.mediaId === e.mediaId));
   // 0.35.0: sort your list.
   const sort = prefs.get('mangaSort', 'updated');
   const SORTS = { updated: ['Recently updated', (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)], az: ['A to Z', (a, b) => a.title.localeCompare(b.title)], progress: ['Most read', (a, b) => (b.progress || 0) - (a.progress || 0)], left: ['Fewest chapters left', (a, b) => ((a.chapters || 9999) - (a.progress || 0)) - ((b.chapters || 9999) - (b.progress || 0))], score: ['Your score', (a, b) => (b.score || 0) - (a.score || 0)] };
   list.sort((SORTS[sort] || SORTS.updated)[1]);
-  const sortSel = h('select', { class: 'text-input mg-genre', 'aria-label': 'Sort', onchange: (ev) => { prefs.set('mangaSort', ev.target.value); renderMangaPage(true); } }, Object.entries(SORTS).map(([k, [n]]) => h('option', { value: k, selected: k === sort }, n)));
-  const search = h('input', { class: 'text-input', type: 'search', placeholder: 'Add a series: search AniList', value: mgQuery, spellcheck: 'false' });
+  const bar = advBar({
+    key: 'manga', items: inTab, query: mgFilterQ, placeholder: 'Search your list', total: list.length,
+    onQuery: (v) => { mgFilterQ = v; renderMangaPage(true); const s2 = document.querySelector('#mangaView .adv-q'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } },
+    formats: MG_KINDS.slice(1).filter((k) => inTab.some((e) => e.kind === k)).map((k) => [k, k]), formatLabel: 'Type',
+    sorts: Object.entries(SORTS).map(([k, [n]]) => [k, n]), sort, onSort: (v) => { prefs.set('mangaSort', v); renderMangaPage(true); }, onChange: () => renderMangaPage(true),
+  });
+  const search = h('input', { class: 'text-input mg-add', type: 'search', placeholder: 'Search AniList for a series to add', value: mgQuery, spellcheck: 'false' });
   search.id = 'mgSearch';
   search.addEventListener('keydown', async (ev) => {
     ev.stopPropagation();
@@ -172,14 +181,13 @@ function renderMangaPage(force) {
   keepFocus(box, () => fillEl(box,
     h('div', { class: 'mg-head' },
       h('div', { class: 'seg wrap' }, MG_TABS.map(([k, n]) => h('button', { class: tab === k ? 'on' : '', onclick: () => { prefs.set('mangaTab', k); renderMangaPage(true); } }, n, h('span', { class: 'seg-count' }, String((counts[k] || 0) + (k === 'CURRENT' ? counts.REPEATING || 0 : 0)))))),
-      h('button', { class: 'icon-btn', title: 'Refresh from AniList', onclick: () => mgLoad(true) }, icon('refresh'))),
-    h('div', { class: 'mg-go' }, h('span', { class: 'help' }, 'Go to:'), mgSites().map((st) => h('button', { class: 'chip', title: `Open ${mgSiteName(st)} to browse it (Shift+click: the other way)`, onclick: (ev) => mgGoSite(st, ev.shiftKey) }, icon('external'), mgSiteName(st)))),
-    h('div', { class: 'mg-filters' },
-      h('div', { class: 'seg' }, MG_KINDS.map((k) => h('button', { class: kind === k ? 'on' : '', onclick: () => { prefs.set('mangaKind', k); renderMangaPage(true); } }, k))),
-      h('select', { class: 'text-input mg-genre', 'aria-label': 'Genre or tag', onchange: (ev) => { prefs.set('mangaGenre', ev.target.value); renderMangaPage(true); } },
-        h('option', { value: '' }, 'Any genre or tag'), genres.map((g) => h('option', { value: g, selected: g === genre }, g))),
-      sortSel,
-      search),
+      h('div', { class: 'row', style: { gap: '6px' } },
+        // 0.36.0: the sites and adding a series are buttons now, so the page itself stays clean.
+        h('button', { class: 'btn', title: 'Open one of your reading sites to browse it', onclick: (ev) => openMenu(mgSites().map((st) => ({ label: mgSiteName(st), hint: st.custom ? 'your link' : '', run: () => mgGoSite(st) })), { el: ev.currentTarget }) }, icon('external'), 'Go to site', icon('chevronDown')),
+        mgData.canEdit ? h('button', { class: 'btn' + (mgAddOpen ? ' on' : ''), onclick: () => { mgAddOpen = !mgAddOpen; renderMangaPage(true); if (mgAddOpen) setTimeout(() => { const f = document.getElementById('mgSearch'); if (f) f.focus(); }, 30); } }, icon('plus'), 'Add series') : null,
+        h('button', { class: 'icon-btn', title: 'Refresh from AniList', onclick: () => mgLoad(true) }, icon('refresh')))),
+    mgAddOpen || mgResults ? h('div', { class: 'mg-addrow' }, search) : null,
+    bar,
     R.open && S.readerHidden ? h('button', { class: 'mg-resume', onclick: () => mgDockShow(true) },
       R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : h('span', { class: 'mg-resume-ic' }, icon('book')),
       h('span', {}, h('b', {}, `Continue reading ${R.series ? R.series.title : R.title || 'where you left off'}`), h('i', {}, R.chapter ? `Chapter ${R.chapter} · ${R.host}` : R.host)), icon('chevronRight')) : null,

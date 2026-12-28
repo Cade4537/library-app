@@ -483,6 +483,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.36.0': ['Anime and Manga: one clean search bar with Genres, Tags, Format or Type, Year and Sort buttons. Include a genre or tag with one click, leave it out with two; what is on shows as chips you can remove', 'Anime: the genre and tag rows and the stats strip are gone, and Surprise me is a button', 'Manga: Go to site and Add series are buttons, so the page starts with your list', 'Statistics is split into Overview, Games, Anime and Music tabs'],
   '0.35.1': ['Arcade Random game never picks the game you just played', 'Ctrl+Shift+S syncs with your other PCs right away'],
   '0.35.0': ['52 improvements: the manga reader remembers your page and zoom, can mute, copy the link and zoom from its bar; Statistics days open with everything you did; toasts get buttons; library backups you can restore from Settings', 'The phone remote: refresh, a lost connection banner that reconnects by itself, a search clear button, your last tab, a scroll strip on the trackpad, reverse scroll, a random Arcade game and gentle haptics', 'Plus Arcade sorting and a random game, a streak on Home, Store search when the library has no match, finding changes in What\'s new, and more'],
   '0.34.0': ['Play the Arcade from your phone: the phone remote has an Arcade tab; pick a game and it opens on your PC, with your phone as the controller (D pad, A, B, X, Y, Back and Menu)', 'Hold a direction to keep moving, slide your finger between buttons like a real pad, and the phone buzzes on each press'],

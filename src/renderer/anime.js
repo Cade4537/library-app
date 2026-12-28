@@ -55,14 +55,10 @@ function renderAnimePage(force) {
   const tab = prefs.get('animeTab', 'watching');
   const sort = prefs.get('animeSort', 'updated');
   const q = norm(animeQuery);
-  // 0.32.5: filter by genre or tag (like Isekai). The chips show what this tab has, with counts.
+  // 0.36.0: advanced search (filters.js): genres and tags to include or leave out, format, year, sort.
   const inTab = animeIn(tab);
-  let pick = prefs.get('animeTag', null);
-  const tagCount = (field) => { const m = new Map(); for (const e of inTab) for (const g of e[field] || []) m.set(g, (m.get(g) || 0) + 1); return [...m].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); };
-  const gCounts = tagCount('genres');
-  const tCounts = tagCount('tags');
-  if (pick && !(pick.type === 'genres' ? gCounts : tCounts).some(([g]) => g === pick.name)) pick = null;
-  let list = inTab.filter((e) => (!pick || (e[pick.type] || []).includes(pick.name)) && (!q || norm(e.title).includes(q) || norm(e.romaji).includes(q) || e.genres.some((g) => norm(g).includes(q)) || (e.tags || []).some((g) => norm(g).includes(q))));
+  const adv = advState('anime');
+  let list = inTab.filter((e) => advMatch(adv, e, q));
   const by = {
     updated: (x, y) => y.updatedAt - x.updatedAt,
     title: (x, y) => x.title.localeCompare(y.title),
@@ -74,14 +70,17 @@ function renderAnimePage(force) {
     short: (x, y) => animeLeftMins(x) - animeLeftMins(y),
   }[sort] || (() => 0);
   list = list.slice().sort(by);
-  const sig = JSON.stringify([tab, sort, q, pick, animeTagsOpen, a.updated, a.error, a.canEdit, animeBusy, list.length, list.slice(0, 60).map((e) => [e.mediaId, e.progress, e.status, e.score])]);
+  const sig = JSON.stringify([tab, sort, q, adv, a.updated, a.error, a.canEdit, animeBusy, list.length, list.slice(0, 60).map((e) => [e.mediaId, e.progress, e.status, e.score])]);
   if (!force && box.dataset.sig === sig && box.childElementCount) return;
   box.dataset.sig = sig;
   const counts = Object.fromEntries(A_TABS.map(([k]) => [k, animeIn(k).length]));
-  const search = h('input', { class: 'text-input', placeholder: 'Find a show, genre or tag', value: animeQuery, spellcheck: 'false' });
-  search.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { animeQuery = ''; renderAnimePage(true); } });
-  search.addEventListener('input', () => { animeQuery = search.value; renderAnimePage(); const s2 = box.querySelector('.an-search input'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } });
-  const sortSel = h('select', { class: 'text-input an-sort', onchange: (e) => { prefs.set('animeSort', e.target.value); renderAnimePage(true); } }, A_SORTS.map(([k, n]) => h('option', { value: k, selected: k === sort }, n)));
+  const bar = advBar({
+    key: 'anime', items: inTab, query: animeQuery, placeholder: 'Search your anime', total: list.length,
+    onQuery: (v) => { animeQuery = v; renderAnimePage(); const s2 = box.querySelector('.adv-q'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } },
+    formats: [['TV', 'TV'], ['TV_SHORT', 'TV short'], ['MOVIE', 'Movie'], ['OVA', 'OVA'], ['ONA', 'ONA'], ['SPECIAL', 'Special'], ['MUSIC', 'Music']].filter(([f]) => inTab.some((e) => e.format === f)),
+    years: true, sorts: A_SORTS, sort, onSort: (v) => { prefs.set('animeSort', v); renderAnimePage(true); }, onChange: () => renderAnimePage(true),
+  });
+  const surpriseOpen = prefs.get('animeSurpriseOpen', false);
   const watching = animeIn('watching');
   const airingSoon = watching.filter((e) => e.next).sort((x, y) => x.next.at - y.next.at).slice(0, 6);
   const watchedMins = (a.entries || []).reduce((t, e) => t + (e.progress || 0) * (e.duration || 24), 0);
@@ -91,30 +90,21 @@ function renderAnimePage(force) {
       h('div', { class: 'an-who' }, h('b', {}, a.user ? a.user.name : 'AniList'), h('span', {}, `${(a.entries || []).length} shows · ${Math.round(watchedMins / 60).toLocaleString()} hours watched${a.canEdit ? '' : ' · read only'}${a.updated ? ` · updated ${timeAgo(a.updated).toLowerCase()}` : ''}`)),
       h('div', { class: 'an-head-btns' },
         a.canEdit ? h('button', { class: 'btn', onclick: animeAddSearch }, icon('plus'), 'Add anime') : h('button', { class: 'btn', title: 'Sign in to change episodes, status and scores from here', onclick: () => openConnectionsHelp('anilist') }, 'Sign in to edit'),
+        h('button', { class: 'btn' + (surpriseOpen ? ' on' : ''), onclick: () => { prefs.set('animeSurpriseOpen', !surpriseOpen); renderAnimePage(true); } }, icon('dice'), 'Surprise me'),
         h('button', { class: 'btn', disabled: animeBusy, onclick: () => loadAnime(true) }, icon('refresh'), animeBusy ? 'Updating' : 'Refresh'),
         h('button', { class: 'btn', onclick: () => api.openExternal(a.user && a.user.url ? a.user.url : 'https://anilist.co/home') }, 'Open AniList'))),
     a.error ? h('div', { class: 'note err' }, a.error) : null,
-    animeStatsStrip(a),
-    animeSurprisePanel(),
+    surpriseOpen ? animeSurprisePanel() : null,
     airingSoon.length ? h('section', { class: 'an-sec' },
       h('h3', { class: 'section-title' }, 'Next episodes'),
       h('div', { class: 'an-airing' }, airingSoon.map((e) => h('button', { class: 'an-air', onclick: () => openAnimeDetails(e) },
         animeArt(e, 'an-air-art'),
         h('div', { class: 'an-air-text' }, h('b', { title: e.title }, e.title), h('span', {}, `Episode ${e.next.episode}`), h('span', { class: 'an-when', title: new Date(e.next.at).toLocaleString() }, e.next.at <= Date.now() ? 'Out now' : `${dayLabel(e.next.at)} · in ${untilText(e.next.at)}`)))))) : null,
     h('div', { class: 'an-tools' },
-      h('div', { class: 'seg' }, A_TABS.map(([k, n]) => h('button', { class: tab === k ? 'on' : '', onclick: () => { prefs.set('animeTab', k); renderAnimePage(true); } }, n, h('span', { class: 'seg-count' }, String(counts[k] || 0))))),
-      h('div', { class: 'search-mini an-search' }, icon('search'), search),
-      sortSel),
-    gCounts.length || tCounts.length ? h('div', { class: 'an-tags' },
-      h('div', { class: 'an-tagrow' }, h('span', { class: 'an-taglabel' }, 'Genres'),
-        gCounts.map(([g, n]) => animeTagChip('genres', g, n, pick)),
-        pick ? h('button', { class: 'link-btn', onclick: () => { prefs.set('animeTag', null); renderAnimePage(true); } }, 'Clear filter') : null),
-      tCounts.length ? h('div', { class: 'an-tagrow' }, h('span', { class: 'an-taglabel' }, 'Tags'),
-        (animeTagsOpen ? tCounts : tCounts.slice(0, 18)).map(([g, n]) => animeTagChip('tags', g, n, pick)),
-        tCounts.length > 18 ? h('button', { class: 'link-btn', onclick: () => { animeTagsOpen = !animeTagsOpen; renderAnimePage(true); } }, animeTagsOpen ? 'Fewer tags' : `All ${tCounts.length} tags`) : null) : null,
-      pick ? h('div', { class: 'help' }, `${list.length} ${list.length === 1 ? 'show' : 'shows'} with ${pick.name}`) : null) : null,
+      h('div', { class: 'seg' }, A_TABS.map(([k, n]) => h('button', { class: tab === k ? 'on' : '', onclick: () => { prefs.set('animeTab', k); renderAnimePage(true); } }, n, h('span', { class: 'seg-count' }, String(counts[k] || 0)))))),
+    bar,
     list.length ? h('div', { class: 'an-grid' }, list.map(animeCard))
-      : h('div', { class: 'friends-empty' }, h('h3', {}, q ? 'Nothing matches that search' : 'Nothing here yet'), h('p', {}, q ? '' : 'Add shows on AniList and they show up here.'))));
+      : h('div', { class: 'friends-empty' }, h('h3', {}, q || advActive(adv) ? 'Nothing matches that search' : 'Nothing here yet'), h('p', {}, q ? '' : 'Add shows on AniList and they show up here.'))));
 }
 
 let animeTagsOpen = false;
@@ -211,7 +201,7 @@ function openAnimeDetails(e) {
         h('h2', {}, e.title),
         e.romaji && e.romaji !== e.title ? h('div', { class: 'an-d-sub' }, e.romaji) : null,
         h('div', { class: 'an-d-facts' }, [fmtFormat(e.format), e.episodes ? `${e.episodes} episodes` : e.airing === 'RELEASING' ? 'Airing' : null, e.season, e.studio, e.avg ? `${e.avg}% on AniList` : null].filter(Boolean).map((t) => h('span', {}, t))),
-        h('div', { class: 'an-genres' }, e.genres.slice(0, 6).map((g) => h('button', { class: 'an-genre-btn', title: `Show my ${g} anime`, onclick: () => { close(); animeQuery = g; prefs.set('animeTab', 'all'); if (S.view.type !== 'anime') setView({ type: 'anime' }); else renderAnimePage(true); } }, g))),
+        h('div', { class: 'an-genres' }, e.genres.slice(0, 6).map((g) => h('button', { class: 'an-genre-btn', title: `Show my ${g} anime`, onclick: () => { close(); animeQuery = ''; prefs.set('animeAdv', { ...ADV_DEFAULT, inc: [{ t: 'g', n: g }] }); prefs.set('animeTab', 'all'); if (S.view.type !== 'anime') setView({ type: 'anime' }); else renderAnimePage(true); } }, g))),
         e.next ? h('div', { class: 'an-d-next' }, icon('clock'), `Episode ${e.next.episode} ${e.next.at <= Date.now() ? 'is out' : `in ${untilText(e.next.at)}`}`) : null)),
     descEl, more,
     e.status || edit ? h('div', { class: 'an-d-mine' },
@@ -444,6 +434,6 @@ function animeStatsStrip(a) {
 // / jumps to the Anime search.
 document.addEventListener('keydown', (e) => {
   if (!S.view || S.view.type !== 'anime' || S.modals.length || !(e.key === '/' || (e.ctrlKey && e.key.toLowerCase() === 'f')) || /input|textarea|select/i.test(document.activeElement.tagName)) return;
-  const i = document.querySelector('.an-search input');
+  const i = document.querySelector('#animeView .adv-q');
   if (i) { e.preventDefault(); e.stopPropagation(); i.focus(); i.select(); }
 }, true);
