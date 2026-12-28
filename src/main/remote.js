@@ -263,26 +263,26 @@ h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--m);m
 .ch{display:grid;grid-template-columns:42px 64px 1fr 40px;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--p);border:1px solid var(--line);margin-bottom:8px}
 .ch.off{opacity:.55}.ch .ic{width:42px;height:42px}.ch .ic.on{background:rgba(225,29,46,.25);color:#ff8f99}
 .ch b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch span{text-align:right;color:var(--m);font-size:13px;font-variant-numeric:tabular-nums}
-input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:4px;background:linear-gradient(90deg,var(--c,var(--a)) var(--v,50%),var(--p2) var(--v,50%));border:0;padding:0;margin:0}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:34px;border-radius:4px;background:linear-gradient(90deg,var(--c,var(--a)) var(--v,50%),var(--p2) var(--v,50%)) 0 50%/100% 6px no-repeat;border:0;padding:0;margin:0;touch-action:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .sysv{display:flex;gap:10px;align-items:center}.sysv .btn{flex:1;height:48px}
 .modes{display:flex;gap:6px;margin-bottom:10px}.modes button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}.modes button.on{background:#fff;color:#000}
 .note2{color:var(--m);font-size:12.5px;margin:6px 2px 10px}
 .ag{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ag button{text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--p);color:var(--t);display:flex;flex-direction:column;gap:3px;min-height:86px}
 .ag b{font-size:14.5px}.ag span{color:var(--m);font-size:12px;line-height:1.3}.ag i{font-style:normal;color:var(--a);font-size:11.5px;margin-top:auto}
-.ctl{position:fixed;inset:0;z-index:50;background:#0b0b0d;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
-.ctl-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);width:100%;box-sizing:border-box}.ctl-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctl-top button{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700}
-.ctl-body{flex:1;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;gap:12px}
+.gpad{position:fixed;inset:0;z-index:50;background:#0b0b0d;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+.gpad-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);width:100%;box-sizing:border-box}.gpad-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpad-top button{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700}
+.gpad-body{flex:1;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;gap:12px}
 .dpad{position:relative;width:min(44vw,210px);aspect-ratio:1}
 .dpad button,.abxy button,.mid button{position:absolute;border:1px solid #2a2a30;background:#1c1c21;color:#e6e6ea;font-weight:800;font-size:18px;touch-action:none}
 .dpad button{width:34%;height:34%;border-radius:12px}.dpad .u{left:33%;top:0}.dpad .d{left:33%;bottom:0}.dpad .l{left:0;top:33%}.dpad .r{right:0;top:33%}
 .abxy{position:relative;width:min(44vw,210px);aspect-ratio:1}.abxy button{width:36%;height:36%;border-radius:50%;font-size:20px}
 .abxy .a{left:32%;bottom:0;background:#1f6f3a;border-color:#2e9c55}.abxy .b{right:0;top:32%;background:#7a1f26;border-color:#b02a35}.abxy .x{left:0;top:32%;background:#1f4b85;border-color:#2c6bc0}.abxy .y{left:32%;top:0;background:#7a6214;border-color:#b08d1c}
 .mid{position:relative;width:110px;height:60px;flex:none}.mid button{width:48px;height:34px;border-radius:999px;font-size:12px;top:13px}.mid .v{left:0}.mid .m{right:0}
-.ctl button.on{filter:brightness(1.6);transform:scale(.95)}
-.ctl-hint{text-align:center;color:var(--m);font-size:12px;padding:0 14px 12px}
-@media (orientation:portrait){.ctl-body{flex-direction:column;justify-content:center;gap:28px}.ctl-row{display:flex;width:100%;justify-content:space-between;align-items:center}}
+.gpad button.on{filter:brightness(1.6);transform:scale(.95)}
+.gpad-hint{text-align:center;color:var(--m);font-size:12px;padding:0 14px 12px}
+@media (orientation:portrait){.gpad-body{flex-direction:column;justify-content:center;gap:28px}.ctl-row{display:flex;width:100%;justify-content:space-between;align-items:center}}
 .rd{display:flex;gap:12px;padding:10px;border-radius:14px;background:var(--p);border:1px solid var(--line);margin-bottom:8px}.rd img,.rd .ph{width:58px;height:82px;border-radius:8px;object-fit:cover;background:var(--p2);flex:none}
 .rd .ri{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rd .rs{color:var(--m);font-size:12.5px}
 .rd .rb{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}.rd .rb button,.rd .rb a{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}
@@ -347,12 +347,12 @@ let padMask=0,padBeat=0,padSending=false,padQ=[];
 function padSend(){if(padQ[padQ.length-1]!==padMask||!padSending)padQ.push(padMask);padNext()}
 function padNext(){if(padSending||!padQ.length)return;padSending=true;const m=padQ.shift();fetch('/api/pad?m='+m,{method:'POST'}).catch(()=>{}).finally(()=>{padSending=false;padNext()})}
 function openController(name){
- const el=document.createElement('div');el.className='ctl';
- el.innerHTML='<div class="ctl-top"><b>'+esc(name)+'</b><button data-q="1">Quit game</button><button data-x="1">Done</button></div>'+
-  '<div class="ctl-body"><div class="dpad"><button class="u" data-b="up">▲</button><button class="l" data-b="left">◀</button><button class="r" data-b="right">▶</button><button class="d" data-b="down">▼</button></div>'+
+ const el=document.createElement('div');el.className='gpad';
+ el.innerHTML='<div class="gpad-top"><b>'+esc(name)+'</b><button data-q="1">Quit game</button><button data-x="1">Done</button></div>'+
+  '<div class="gpad-body"><div class="dpad"><button class="u" data-b="up">▲</button><button class="l" data-b="left">◀</button><button class="r" data-b="right">▶</button><button class="d" data-b="down">▼</button></div>'+
   '<div class="mid"><button class="v" data-b="view">Back</button><button class="m" data-b="menu">Menu</button></div>'+
   '<div class="abxy"><button class="y" data-b="y">Y</button><button class="x" data-b="x">X</button><button class="b" data-b="b">B</button><button class="a" data-b="a">A</button></div></div>'+
-  '<div class="ctl-hint">A to start and jump, B to go back, Menu to pause. Turn your phone sideways for room.</div>';
+  '<div class="gpad-hint">A to start and jump, B to go back, Menu to pause. Turn your phone sideways for room.</div>';
  document.body.appendChild(el);
  const held=new Map();
  const recompute=()=>{let m=0;held.forEach((b)=>{m|=1<<BITS[b]});if(m!==padMask){const pressed=m&~padMask;padMask=m;padSend();if(pressed&&navigator.vibrate)navigator.vibrate(12)}el.querySelectorAll('[data-b]').forEach((x)=>x.classList.toggle('on',!!(padMask&(1<<BITS[x.dataset.b]))))};
@@ -441,8 +441,16 @@ const hrs=(m)=>!m?'':m<60?m+' min':(m/60).toFixed(m<600?1:0)+' hrs';
 const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
 const api=async(p,m='GET')=>{let r;try{r=await fetch(p,{method:m})}catch(e){$('#off').hidden=false;throw e}$('#off').hidden=true;if(r.status===401){location.reload();throw 0}return r.json()};
 const buzz=(ms)=>{if(navigator.vibrate)navigator.vibrate(ms||10)};
+// Sliders: touch anywhere on the bar and drag; the page does not redraw while a finger is on one.
+let slideAt=0;const sliding=()=>Date.now()-slideAt<1200;
+(()=>{let cur=null;
+ const setFrom=(r,x)=>{const b=r.getBoundingClientRect();const min=+r.min||0,max=+(r.max||100),st=+r.step||1;let v=min+Math.max(0,Math.min(1,(x-b.left-13)/(b.width-26)))*(max-min);v=Math.round(v/st)*st;if(String(v)!==r.value){r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}))}};
+ document.addEventListener('pointerdown',(e)=>{const r=e.target;if(!(r instanceof HTMLInputElement)||r.type!=='range')return;e.preventDefault();cur=r;slideAt=Date.now()+60000;try{r.setPointerCapture(e.pointerId)}catch(_){}setFrom(r,e.clientX)},{passive:false});
+ document.addEventListener('pointermove',(e)=>{if(!cur)return;e.preventDefault();setFrom(cur,e.clientX)},{passive:false});
+ const end=()=>{if(!cur)return;cur.dispatchEvent(new Event('change',{bubbles:true}));cur=null;slideAt=Date.now()};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);})();
 const art=(it)=>it.cover?'<img loading="lazy" src="/cover/'+encodeURIComponent(it.id)+'">':'<div class="ini">'+esc((it.name.match(/[A-Za-z0-9]/)||['?'])[0])+'</div>';
-async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();await loadArcade();if(tab!=='pad'&&!document.querySelector('.ctl'))render()}
+async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();await loadArcade();if(tab!=='pad'&&!document.querySelector('.gpad')&&!sliding())render()}
 function list(){let l=lib.filter((it)=>!it.hidden);
  if(filter==='installed')l=l.filter((it)=>it.installed&&it.kind==='game');
  else if(filter==='owned')l=l.filter((it)=>!it.installed&&it.owned&&it.kind==='game');
@@ -486,7 +494,7 @@ $('#q').oninput=(e)=>{q=e.target.value.trim();$('#qx').hidden=!e.target.value;re
 load().catch(()=>{});setInterval(()=>{if(document.visibilityState==='visible')load().catch(()=>{})},20000);
 setInterval(()=>{if(!$('#off').hidden)load().catch(()=>{})},4000);
 // Music refreshes quickly while you look at it; the progress bar moves in between.
-setInterval(async()=>{if(document.visibilityState!=='visible')return;if(tab==='mus'){await loadMusic();await loadSound();if(!(document.activeElement&&document.activeElement.type==='range'))render()}else if(tab==='lib'){const was=mus.title+mus.playing;await loadMusic();if(was!==mus.title+mus.playing)render()}},3000);
+setInterval(async()=>{if(document.visibilityState!=='visible')return;if(tab==='mus'){if(sliding())return;await loadMusic();await loadSound();if(!sliding()&&!(document.activeElement&&document.activeElement.type==='range'))render()}else if(tab==='lib'){const was=mus.title+mus.playing;await loadMusic();if(was!==mus.title+mus.playing)render()}},3000);
 setInterval(()=>{if(tab==='mus'&&mus.playing&&document.visibilityState==='visible'){const s=document.querySelector('.prog span'),t=document.querySelector('.times span');if(s&&mus.dur){const p=Math.min(mus.dur,(mus.pos||0)+(Date.now()-mus.at)/1000);s.style.width=Math.min(100,p/mus.dur*100)+'%';if(t)t.textContent=mmss(p)}}},1000);
 </script></body></html>`;
 

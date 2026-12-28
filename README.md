@@ -219,15 +219,10 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.37.0: Two monitors
+## What's new in 0.37.1: phone remote fixes
 
-Settings, **Two monitors**, then **Arrange my monitors**. Crimson Vault arranges your screens:
-- **Apps you pick** (Discord to start with; Spotify, OBS, Chrome, Edge, Firefox, Steam, Teams one click away, or any program by name) open on the monitor and the part of it you choose: all of it, a half, a third or two thirds, top or bottom. New windows are placed as they open; after that you can move them yourself.
-- **The Vault itself** can stay on the monitor you want (or wherever you leave it).
-- **A second Vault screen** fills the space you give it, for example the right third of your left monitor next to Discord: the guide, pinned open, with your Discord call, friends, alerts, music and quick actions. Pages, game details and Settings open in the main window.
-- A **picture of your monitors** shows what goes where, and **Arrange now** puts everything in place. It rearranges by itself when a monitor is connected or removed.
-- The default: Discord on the left two thirds of your left monitor, the side screen on the right third, the Vault where you keep it.
-- Windows does not let one app hold another's window safely, so the Vault places them side by side instead. Apps running as administrator cannot be moved, and games choose their own monitor.
+- Fixed: on the phone remote, **Music & sound** filled the whole screen with only the play buttons, and the page stopped updating. The Arcade controller (0.34.0) shared a name with the music buttons; they are separate now.
+- **Sliders** (volumes, chat mix, trackpad speed): touch anywhere on the bar and drag, instead of having to catch the small knob. The bar is easier to hit, and the page waits until you let go before it refreshes, so a slider never jumps out from under your finger.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

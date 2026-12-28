@@ -2,6 +2,16 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.37.0: Two monitors
+
+Settings, **Two monitors**, then **Arrange my monitors**. Crimson Vault arranges your screens:
+- **Apps you pick** (Discord to start with; Spotify, OBS, Chrome, Edge, Firefox, Steam, Teams one click away, or any program by name) open on the monitor and the part of it you choose: all of it, a half, a third or two thirds, top or bottom. New windows are placed as they open; after that you can move them yourself.
+- **The Vault itself** can stay on the monitor you want (or wherever you leave it).
+- **A second Vault screen** fills the space you give it, for example the right third of your left monitor next to Discord: the guide, pinned open, with your Discord call, friends, alerts, music and quick actions. Pages, game details and Settings open in the main window.
+- A **picture of your monitors** shows what goes where, and **Arrange now** puts everything in place. It rearranges by itself when a monitor is connected or removed.
+- The default: Discord on the left two thirds of your left monitor, the side screen on the right third, the Vault where you keep it.
+- Windows does not let one app hold another's window safely, so the Vault places them side by side instead. Apps running as administrator cannot be moved, and games choose their own monitor.
+
 ## What's new in 0.36.0: cleaner Anime, Manga and Statistics
 
 **Advanced search on the Anime and Manga pages**, laid out like a reading site's browse page:
