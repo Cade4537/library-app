@@ -2,6 +2,21 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.36.0: cleaner Anime, Manga and Statistics
+
+**Advanced search on the Anime and Manga pages**, laid out like a reading site's browse page:
+- One bar: a search box for your list, then buttons for **Genres**, **Tags**, **Format** (Anime) or **Type** (Manga: manga, manhwa, manhua, light novel), **Year** (Anime) and **Sort**. Each opens a small panel.
+- In Genres and Tags, click once to **include** (green), twice to **leave out** (red), a third time to clear, and choose **Match all** or **Match any**. Long tag lists have their own search box.
+- What is on shows under the bar as chips you can remove one by one, with the number of results and **Clear all**.
+- The panel stays open while the results update behind it.
+
+**Less clutter**
+- Anime: the two rows of genre and tag chips and the stats strip are gone (your numbers are in Statistics), and **Surprise me** is a button that opens its panel when you want it.
+- Manga: **Go to site** and **Add series** are buttons in the header; the AniList search only shows when you add a series.
+- Clicking a genre on a show's details now filters by that genre.
+
+**Statistics in tabs**: **Overview** (totals, your year, the daily chart, when you play and your week), **Games** (records, all time numbers, most played, launchers, closest to 100%, Remote Play), **Anime** and **Music**. Cards that load later land in the right tab too.
+
 ## What's new in 0.35.1: 52 improvements (0.35.0 and 0.35.1)
 
 **Manga reader**

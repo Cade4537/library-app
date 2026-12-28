@@ -2767,3 +2767,23 @@ body.calm .rd-load { animation: none; background: var(--accent); opacity: .5; }
 .adv-count { color: var(--muted); font-size: 12.5px; margin-left: 4px; }
 .mg-addrow { display: flex; }
 .mg-addrow .mg-add { flex: 1; height: 38px; }
+
+/* ---------- 0.37.0: Two monitors ---------- */
+html.side-mode, body.side-mode { background: #0d0d10 !important; }
+body.side-mode #guideBack { display: none !important; }
+body.side-mode #guide { inset: 0 !important; top: 0; left: 0; right: 0; bottom: 0; width: 100% !important; max-width: none !important; border-radius: 0 !important; transform: none !important; box-shadow: none !important; border: 0 !important; transition: none !important; }
+.ws { display: flex; flex-direction: column; gap: 10px; }
+.ws-map { display: flex; gap: 10px; align-items: flex-end; justify-content: center; overflow-x: auto; padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.ws-mon { position: relative; flex: none; border-radius: 8px; border: 2px solid #3a3a42; background: #0a0a0c; overflow: hidden; }
+.ws-mlabel { position: absolute; left: 6px; bottom: 4px; z-index: 2; font-size: 11px; color: var(--muted); }
+.ws-part { position: absolute; display: grid; place-items: center; text-align: center; padding: 4px; font-size: 11.5px; font-weight: 700; border: 1px solid rgba(0,0,0,.5); overflow: hidden; }
+.ws-side { background: color-mix(in srgb, var(--accent) 55%, #111); color: #fff; }
+.ws-vault { background: color-mix(in srgb, var(--accent) 30%, #111); color: #fff; }
+.ws-app { background: #3b4a7a; color: #fff; }
+.ws-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); }
+.ws-row > b { min-width: 150px; }
+.ws-sel { width: auto; height: 32px; font-size: 13px; }
+.ws-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ws-add { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ws-add .chip { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); }
+.ws-add .text-input { flex: 1; min-width: 220px; height: 32px; }

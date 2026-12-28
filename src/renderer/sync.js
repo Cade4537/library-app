@@ -71,7 +71,7 @@ function syncSettings() {
   api.syncState().then(draw).catch(() => {});
   // The pairing code's minutes count down on their own.
   const tick = setInterval(() => { if (!box.isConnected) { clearInterval(tick); return; } const el = box.querySelector('.sy-left'); if (!el) return; const left = Number(el.dataset.until) - Date.now(); if (left <= 0) { api.syncState().then(draw); return; } el.textContent = `works for ${Math.max(1, Math.round(left / 60000))} min, once`; }, 20000);
-  return [h('div', { class: 'section-label' }, 'Sync'), h('div', { class: 'field' }, box), ...dataSettings()];
+  return [h('div', { class: 'section-label' }, 'Sync'), h('div', { class: 'field' }, box), ...(typeof workspaceSettings === 'function' ? workspaceSettings() : []), ...dataSettings()];
 }
 
 // 0.35.0: Settings, Your data: the library backups Crimson Vault keeps, and the reader's sign ins.

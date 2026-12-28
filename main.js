@@ -14,6 +14,8 @@ const { GgDeals } = require('./src/main/ggdeals');
 const { AnimeWatch, BROWSER: BROWSER_APP, dayKey } = require('./src/main/animewatch');
 const { Manga } = require('./src/main/manga');
 const { Sync, itemKey } = require('./src/main/sync');
+const { Workspace } = require('./src/main/workspace');
+let workspace = null;
 let sync = null;
 let manga = null;
 let applyingPrefs = false;
@@ -325,7 +327,7 @@ function localDaysOf() { return globalThis.__cvLocalDays ? globalThis.__cvLocalD
 function helperMode() {
   const s = store.data.settings;
   const pad = s.guidePad === undefined ? 'both' : s.guidePad;
-  return pad === 'off' && s.remoteEnabled ? 'none' : pad;
+  return pad === 'off' && (s.remoteEnabled || (s.workspace && s.workspace.on)) ? 'none' : pad;
 }
 const VK = { enter: 13, backspace: 8, tab: 9, esc: 27, space: 32, left: 37, up: 38, right: 39, down: 40, delete: 46, home: 36, end: 35, pageup: 33, pagedown: 34, win: 91, ctrl: 17, alt: 18, shift: 16, f11: 122, f5: 116 };
 function configureVoice() {
@@ -584,6 +586,9 @@ function sendTo(channel, payload) {
   // The guide overlay (used while the app is minimized) gets the same live updates.
   // Only live state: prompts (Discord pickers, app commands) belong to the main window.
   if (overlay && !overlay.isDestroyed() && OVERLAY_CHANNELS.has(channel)) overlay.webContents.send(channel, payload);
+  // 0.37.0: the second Vault screen (Two monitors) gets the same live updates.
+  const side = workspace && workspace.sideWindow();
+  if (side && OVERLAY_CHANNELS.has(channel)) side.webContents.send(channel, payload);
 }
 const OVERLAY_CHANNELS = new Set(['friends:state', 'media:state', 'update:state', 'toast', 'library:changed', 'voice:state']);
 
@@ -1489,6 +1494,11 @@ function registerIpc() {
   // SteelSeries Sonar: volume, mute and chat mix for each channel (all on this PC).
   const sonarSafe = (fn) => async (_e, ...a) => { try { const r = await fn(...a); return r && r.ok ? r : { ok: true, result: r }; } catch (e) { return { ok: false, error: e.message, code: e.code || '' }; } };
   ipcMain.handle('overlay:hide', () => hideOverlay());
+  ipcMain.handle('ws:state', () => (workspace ? workspace.state() : { on: false, displays: [] }));
+  ipcMain.handle('ws:set', (_e, patch) => { const st = workspace.set(patch || {}); if (padWatch && padWatch.mode !== helperMode()) padWatch.restart(helperMode()); return st; });
+  ipcMain.handle('ws:arrange', () => { if (workspace) workspace.apply(true); return true; });
+  // The side screen hands pages, details and settings to the main window, which stays where it is.
+  ipcMain.handle('side:command', (_e, cmd) => { if (cmd && typeof cmd === 'object' && win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.webContents.send('app:command', cmd); } });
   ipcMain.handle('overlay:command', (_e, cmd) => { if (cmd && (typeof cmd === 'string' || typeof cmd === 'object')) commandMain(cmd); });
   ipcMain.handle('sonar:state', sonarSafe(() => sonar.state()));
   ipcMain.handle('sonar:volume', sonarSafe((id, v, mix, mode) => sonar.setVolume(String(id), Number(v), String(mix || ''), String(mode || ''))));
@@ -1798,6 +1808,9 @@ if (!app.requestSingleInstanceLock()) {
     });
     padWatch.start(helperMode());
     applyStartup();
+    workspace = new Workspace({ store, getWindow: () => win, getPad: () => padWatch, preload: path.join(__dirname, 'preload.js'), page: path.join(__dirname, 'src', 'renderer', 'index.html') });
+    setTimeout(() => workspace.start(), 2500);
+    for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) require('electron').screen.on(ev, () => { clearTimeout(workspace.dt); workspace.dt = setTimeout(() => workspace.apply(false), 1500); });
     remote = new RemoteServer(store, remoteApi());
     if (store.data.settings.remoteEnabled) remote.start();
     setTimeout(() => deals(false).catch(() => {}), 60 * 1000);
@@ -1854,6 +1867,7 @@ if (!app.requestSingleInstanceLock()) {
     rpcAnime.set(null); rpcAnime.close();
     if (discordVoice) discordVoice.close();
     if (sync) sync.stop();
+    if (workspace) workspace.stop();
     if (store) store.saveNow();
     dataGuard.flush(require('electron').session);
     if (media) { media.enabled = false; media.stop(); }

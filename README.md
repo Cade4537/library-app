@@ -219,20 +219,15 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.36.0: cleaner Anime, Manga and Statistics
+## What's new in 0.37.0: Two monitors
 
-**Advanced search on the Anime and Manga pages**, laid out like a reading site's browse page:
-- One bar: a search box for your list, then buttons for **Genres**, **Tags**, **Format** (Anime) or **Type** (Manga: manga, manhwa, manhua, light novel), **Year** (Anime) and **Sort**. Each opens a small panel.
-- In Genres and Tags, click once to **include** (green), twice to **leave out** (red), a third time to clear, and choose **Match all** or **Match any**. Long tag lists have their own search box.
-- What is on shows under the bar as chips you can remove one by one, with the number of results and **Clear all**.
-- The panel stays open while the results update behind it.
-
-**Less clutter**
-- Anime: the two rows of genre and tag chips and the stats strip are gone (your numbers are in Statistics), and **Surprise me** is a button that opens its panel when you want it.
-- Manga: **Go to site** and **Add series** are buttons in the header; the AniList search only shows when you add a series.
-- Clicking a genre on a show's details now filters by that genre.
-
-**Statistics in tabs**: **Overview** (totals, your year, the daily chart, when you play and your week), **Games** (records, all time numbers, most played, launchers, closest to 100%, Remote Play), **Anime** and **Music**. Cards that load later land in the right tab too.
+Settings, **Two monitors**, then **Arrange my monitors**. Crimson Vault arranges your screens:
+- **Apps you pick** (Discord to start with; Spotify, OBS, Chrome, Edge, Firefox, Steam, Teams one click away, or any program by name) open on the monitor and the part of it you choose: all of it, a half, a third or two thirds, top or bottom. New windows are placed as they open; after that you can move them yourself.
+- **The Vault itself** can stay on the monitor you want (or wherever you leave it).
+- **A second Vault screen** fills the space you give it, for example the right third of your left monitor next to Discord: the guide, pinned open, with your Discord call, friends, alerts, music and quick actions. Pages, game details and Settings open in the main window.
+- A **picture of your monitors** shows what goes where, and **Arrange now** puts everything in place. It rearranges by itself when a monitor is connected or removed.
+- The default: Discord on the left two thirds of your left monitor, the side screen on the right third, the Vault where you keep it.
+- Windows does not let one app hold another's window safely, so the Vault places them side by side instead. Apps running as administrator cannot be moved, and games choose their own monitor.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

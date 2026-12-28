@@ -4,7 +4,7 @@
 // full screen music view is open. Only names of things inside Crimson Vault are sent; the main
 // process decides what (if anything) goes to Discord, following your Settings.
 (() => {
-  if (!window.library || window.library.isOverlay || !window.library.presenceHint) return;
+  if (!window.library || window.library.isOverlay || window.library.isSide || !window.library.presenceHint) return;
   const hint = { arcade: null, roll: null, view: null, npx: false };
   let last = '';
   const send = () => {

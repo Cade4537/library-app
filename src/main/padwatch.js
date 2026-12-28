@@ -74,7 +74,54 @@ public static class CvPad {
     if (GetForegroundWindow() != h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }
   }
   static void Key(byte vk) { keybd_event(vk, 0, 1, UIntPtr.Zero); keybd_event(vk, 0, 3, UIntPtr.Zero); }
+  // 0.37.0: placing app windows on your monitors (Settings, Two monitors).
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int l, t, r, b; }
+  [StructLayout(LayoutKind.Sequential)] struct MINFO { public int size; public RECT mon; public RECT work; public uint flags; }
+  delegate bool MonProc(IntPtr m, IntPtr dc, IntPtr r, IntPtr d);
+  [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonProc f, IntPtr d);
+  [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MINFO i);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int ht, uint flags);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+  static System.Collections.Generic.HashSet<long> placed = new System.Collections.Generic.HashSet<long>();
+  // "win:<process>:<monitor, 0 = leftmost>:<region>:<f = again even if placed before>"
+  static void Place(string line) {
+    string[] p = line.Split(':');
+    if (p.Length < 5) return;
+    int mi; if (!int.TryParse(p[2], out mi)) return;
+    var mons = new System.Collections.Generic.List<RECT>();
+    EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (m, dc, r, d) => { var i = new MINFO(); i.size = Marshal.SizeOf(typeof(MINFO)); if (GetMonitorInfo(m, ref i)) mons.Add(i.work); return true; }, IntPtr.Zero);
+    mons.Sort((a, b) => a.l.CompareTo(b.l));
+    if (mi < 0 || mi >= mons.Count) return;
+    RECT w = mons[mi];
+    int W = w.r - w.l, H = w.b - w.t, x = w.l, y = w.t, cw = W, ch = H;
+    switch (p[3]) {
+      case "left": cw = W / 2; break;
+      case "right": x = w.l + W / 2; cw = W - W / 2; break;
+      case "left2": cw = W * 2 / 3; break;
+      case "right1": x = w.l + W * 2 / 3; cw = W - W * 2 / 3; break;
+      case "left1": cw = W / 3; break;
+      case "right2": x = w.l + W / 3; cw = W - W / 3; break;
+      case "top": ch = H / 2; break;
+      case "bottom": y = w.t + H / 2; ch = H - H / 2; break;
+    }
+    bool force = p[4] == "f";
+    foreach (var pr in System.Diagnostics.Process.GetProcessesByName(p[1])) {
+      IntPtr h = pr.MainWindowHandle;
+      if (h == IntPtr.Zero || !IsWindowVisible(h)) continue;
+      if (!force && placed.Contains(h.ToInt64())) continue;
+      placed.Add(h.ToInt64());
+      if (IsIconic(h)) ShowWindow(h, 9);
+      ShowWindow(h, 9); // restore first, or a maximized window will not move
+      SetWindowPos(h, IntPtr.Zero, x, y, cw, ch, 0x14);
+      if (p[3] == "full") ShowWindow(h, 3);
+      Console.WriteLine("w " + p[1] + " " + h.ToInt64());
+    }
+  }
   public static void Run() {
+    try { SetProcessDPIAware(); } catch {}
     new Thread(() => {
       string line;
       while ((line = Console.ReadLine()) != null) {
@@ -83,6 +130,7 @@ public static class CvPad {
         else if (line == "vol:up") Key(0xAF); else if (line == "vol:down") Key(0xAE); else if (line == "vol:mute") Key(0xAD);
         // 0.30.0: mouse and keyboard from the phone remote.
         else if (line.StartsWith("mm:") || line.StartsWith("mc:") || line.StartsWith("mw:") || line.StartsWith("kt:") || line.StartsWith("kk:")) { try { Input(line); } catch {} }
+        else if (line.StartsWith("win:")) { try { Place(line); } catch {} }
         else if (line == "quit") Environment.Exit(0);
       }
       Environment.Exit(0);
@@ -168,6 +216,12 @@ class PadWatch {
   }
 
   // Mouse and keyboard lines for the helper; checked again here so nothing else gets through.
+  // Put an app's window on a monitor (0 = leftmost) and part of it. force: even if placed before.
+  place(proc, monitor, region, force) {
+    if (!this.proc || !/^[A-Za-z0-9 ._-]{1,60}$/.test(String(proc)) || !['full', 'left', 'right', 'left2', 'right1', 'left1', 'right2', 'top', 'bottom'].includes(region)) return false;
+    try { this.proc.stdin.write(`win:${proc}:${Math.max(0, Math.min(8, Number(monitor) || 0))}:${region}:${force ? 'f' : 'o'}\n`); return true; } catch { return false; }
+  }
+
   input(line) {
     if (!this.proc || !/^(mm:-?\d{1,4}:-?\d{1,4}|mc:(l|r|m|d|ld|lu)|mw:-?\d{1,2}:-?\d{1,2}|kt:[A-Za-z0-9+/=]{1,1400}|kk:\d{1,3}(\+\d{1,3}){0,3})$/.test(line)) return false;
     try { this.proc.stdin.write(`${line}\n`); return true; } catch { return false; }
