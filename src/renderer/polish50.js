@@ -38,6 +38,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (f) { e.preventDefault(); e.stopPropagation(); f.focus(); f.select(); }
       return;
     }
+    // Ctrl+Shift+S syncs with your other PCs now.
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 's' && api.syncNow && S.sync && S.sync.enabled) {
+      e.preventDefault();
+      api.syncNow().then(() => showToast('Synced with your other PCs')).catch(() => {});
+      return;
+    }
     // Statistics: 1 to 4 switch the range (7 days, 30 days, 90 days, year).
     if (!typing && !e.ctrlKey && !e.altKey && S.view && S.view.type === 'stats' && /^[1-4]$/.test(e.key) && window.SP_REDRAW) {
       e.preventDefault();
@@ -73,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const head = document.querySelector('#arcadeView .arc-head');
       if (head && !head.querySelector('.arc-rand')) {
         head.append(
-          h('button', { class: 'chip arc-rand', onclick: () => openGame(ARCADE[Math.floor(Math.random() * ARCADE.length)].id) }, icon('dice'), 'Random game'),
+          h('button', { class: 'chip arc-rand', onclick: () => { const last = Object.entries(prefs.get('arcadeLast', {})).sort((x, y) => y[1] - x[1])[0]; const pool = ARCADE.filter((g) => !last || g.id !== last[0]); openGame(pool[Math.floor(Math.random() * pool.length)].id); } }, icon('dice'), 'Random game'),
           h('select', { class: 'text-input arc-sort', 'aria-label': 'Sort games', onchange: (ev) => { prefs.set('arcadeSort', ev.target.value); window.renderArcade(); } },
             [['default', 'Our order'], ['recent', 'Played last'], ['az', 'A to Z']].map(([k, n]) => h('option', { value: k, selected: k === sort }, n))));
       }

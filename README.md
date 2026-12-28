@@ -219,7 +219,7 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.35.0: 52 improvements
+## What's new in 0.35.1: 52 improvements (0.35.0 and 0.35.1)
 
 **Manga reader**
 1. Remembers the page you were on for each series: Read becomes **Continue** and opens that page.
@@ -285,9 +285,9 @@ Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing
 47. Reverse scroll, remembered.
 48. Arcade: **Random game**.
 49. Gentle haptics on launches, music controls, chapter buttons and Arcade picks.
-50. The library search finds as you type and keeps your place.
-51. Quick taps on the Arcade controller always reach the PC.
-52. The trackpad strip and pad never fight over one finger.
+50. Two finger scrolling on the trackpad follows Reverse scroll too.
+51. Arcade **Random game** never picks the game you just played.
+52. Ctrl+Shift+S syncs with your other PCs right away.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 
