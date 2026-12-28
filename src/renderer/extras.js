@@ -243,4 +243,12 @@ function weeklyRecap(box, sessions) {
         longest && S.byId.get(longest.id) ? h('div', {}, h('b', {}, fmtHours(longest.m)), h('span', {}, `longest, ${displayName(S.byId.get(longest.id))}`)) : null),
       topGames.length ? h('div', { class: 'recap-top' }, topGames.map(([it, m], i) => h('button', { class: 'recap-game', onclick: () => openDetails(it.id) },
         h('span', { class: 'recap-rank' }, String(i + 1)), h('div', { class: 'recap-art' }, artFor(it)), h('div', {}, h('b', {}, displayName(it)), h('span', {}, fmtHours(m)))))) : null));
+  // 0.35.0: the rest of your week too: anime, music and reading.
+  if (api.statsDays) api.statsDays().then((days) => {
+    let a = 0, mu = 0, r = 0, e = 0;
+    for (let i = 0; i < 7; i++) { const d = new Date(now - i * DAY); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const x = days[k]; if (x) { a += x.a || 0; mu += x.m || 0; r += x.r || 0; e += x.e || 0; } }
+    const facts = box.querySelector('.recap-facts');
+    const add = (v, label) => { if (v >= 1 && facts) facts.append(h('div', {}, h('b', {}, fmtHours(v) || `${Math.round(v)} min`), h('span', {}, label))); };
+    add(a, e ? `of anime, ${e} ${e === 1 ? 'episode' : 'episodes'}` : 'of anime'); add(mu, 'of music'); add(r, 'reading');
+  }).catch(() => {});
 }

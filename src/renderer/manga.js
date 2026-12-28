@@ -53,10 +53,11 @@ function mgGoSite(s, other) {
 function mgReadButton(e) {
   const ts = e.targets || [];
   if (!ts.length) return h('button', { class: 'btn', title: 'Add a reading site below, or your own link', onclick: () => api.openExternal(e.url) }, icon('external'), 'AniList');
-  const main = h('button', { class: 'btn primary', title: ts[0].url, onclick: (ev) => mgOpen(e, ts[0], ev.shiftKey) }, icon(ts[0].exact ? 'play' : 'search'), `${ts[0].exact || ts[0].custom ? 'Read on' : 'Find on'} ${ts[0].site}`);
+  const verb = (t) => (t.last ? `Continue ${t.site.replace('where you left off', '').trim() || ''}`.trim() : `${t.exact || t.custom ? 'Read on' : 'Find on'} ${t.site}`);
+  const main = h('button', { class: 'btn primary', title: ts[0].url, onclick: (ev) => mgOpen(e, ts[0], ev.shiftKey) }, icon(ts[0].exact ? 'play' : 'search'), verb(ts[0]));
   const more = h('button', { class: 'btn primary split-more', 'aria-label': 'Other places to read', title: 'Other places to read', onclick: (ev) => {
     ev.stopPropagation();
-    openMenu([...ts.map((t) => ({ label: `${t.exact || t.custom ? 'Read on' : 'Find on'} ${t.site}`, hint: t.custom ? 'your link' : t.exact ? 'exact page' : 'search', run: () => mgOpen(e, t) })), '-',
+    openMenu([...ts.map((t) => ({ label: t.last ? `Continue where you left off` : verb(t), hint: t.last ? 'last page you read' : t.custom ? 'your link' : t.exact ? 'exact page' : 'search', run: () => mgOpen(e, t) })), '-',
       { label: 'Open the first one in my browser', run: () => mgOpen(e, ts[0], true) }, { label: 'Open on AniList', run: () => api.openExternal(e.url) }], { el: more });
   } }, icon('chevronDown'));
   return h('span', { class: 'split-btn' }, main, more);
@@ -75,7 +76,7 @@ function mgCard(e, canEdit) {
     h('div', { class: 'mg-cover', style: `--c:${e.color || '#3a3a44'}` }, e.cover ? h('img', { src: e.cover, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (ev) => ev.target.remove() }) : null, h('span', { class: 'mg-kind' }, e.kind)),
     h('div', { class: 'mg-info' },
       h('b', { title: e.title }, e.title),
-      h('span', { class: 'mg-sub' }, [mgChap(e), e.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · ')),
+      h('span', { class: 'mg-sub' }, [mgChap(e), e.chapters && e.chapters > e.progress && e.progress ? `${e.chapters - e.progress} to go` : '', e.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · ')),
       e.chapters ? h('div', { class: 'hero-ach' }, h('span', { style: { width: `${Math.min(100, (e.progress / e.chapters) * 100)}%` } })) : null,
       h('div', { class: 'mg-actions' }, mgReadButton(e),
         canEdit ? h('button', { class: 'icon-btn', title: 'One chapter back', onclick: () => mgStep(e, -1) }, '−') : null,
@@ -141,9 +142,16 @@ function renderMangaPage(force) {
   const statusOf = (e) => (e.status === 'REPEATING' ? 'CURRENT' : e.status);
   const genres = [...new Set(all.flatMap((e) => [...e.genres, ...e.tags]))].sort();
   const list = all.filter((e) => statusOf(e) === tab && (kind === 'All' || e.kind === kind) && (!genre || e.genres.includes(genre) || e.tags.includes(genre)));
+  // 0.35.0: sort your list.
+  const sort = prefs.get('mangaSort', 'updated');
+  const SORTS = { updated: ['Recently updated', (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)], az: ['A to Z', (a, b) => a.title.localeCompare(b.title)], progress: ['Most read', (a, b) => (b.progress || 0) - (a.progress || 0)], left: ['Fewest chapters left', (a, b) => ((a.chapters || 9999) - (a.progress || 0)) - ((b.chapters || 9999) - (b.progress || 0))], score: ['Your score', (a, b) => (b.score || 0) - (a.score || 0)] };
+  list.sort((SORTS[sort] || SORTS.updated)[1]);
+  const sortSel = h('select', { class: 'text-input mg-genre', 'aria-label': 'Sort', onchange: (ev) => { prefs.set('mangaSort', ev.target.value); renderMangaPage(true); } }, Object.entries(SORTS).map(([k, [n]]) => h('option', { value: k, selected: k === sort }, n)));
   const search = h('input', { class: 'text-input', type: 'search', placeholder: 'Add a series: search AniList', value: mgQuery, spellcheck: 'false' });
+  search.id = 'mgSearch';
   search.addEventListener('keydown', async (ev) => {
     ev.stopPropagation();
+    if (ev.key === 'Escape') { ev.preventDefault(); search.value = ''; mgQuery = ''; mgResults = null; renderMangaPage(true); return; }
     if (ev.key !== 'Enter') return;
     mgQuery = search.value.trim();
     if (!mgQuery) { mgResults = null; renderMangaPage(true); return; }
@@ -170,15 +178,27 @@ function renderMangaPage(force) {
       h('div', { class: 'seg' }, MG_KINDS.map((k) => h('button', { class: kind === k ? 'on' : '', onclick: () => { prefs.set('mangaKind', k); renderMangaPage(true); } }, k))),
       h('select', { class: 'text-input mg-genre', 'aria-label': 'Genre or tag', onchange: (ev) => { prefs.set('mangaGenre', ev.target.value); renderMangaPage(true); } },
         h('option', { value: '' }, 'Any genre or tag'), genres.map((g) => h('option', { value: g, selected: g === genre }, g))),
+      sortSel,
       search),
     R.open && S.readerHidden ? h('button', { class: 'mg-resume', onclick: () => mgDockShow(true) },
       R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : h('span', { class: 'mg-resume-ic' }, icon('book')),
       h('span', {}, h('b', {}, `Continue reading ${R.series ? R.series.title : R.title || 'where you left off'}`), h('i', {}, R.chapter ? `Chapter ${R.chapter} · ${R.host}` : R.host)), icon('chevronRight')) : null,
+    !R.open ? mgPickUp(all) : null,
     mgData.error ? h('div', { class: 'help', style: { color: 'var(--accent)' } }, mgData.error) : null,
     results,
     h('section', { class: 'mg-sec' }, list.length ? h('div', { class: 'mg-grid' }, list.map((e) => mgCard(e, mgData.canEdit)))
       : h('div', { class: 'loading' }, all.length ? 'Nothing here with these filters.' : 'Your AniList reading list is empty. Search above to add a series.')),
     h('details', { class: 'mg-sites' }, h('summary', {}, 'Reading sites'), mgSitesEditor())));
+}
+
+// 0.35.0: pick up the series you read last, on the page you left it.
+function mgPickUp(all) {
+  let best = null;
+  for (const e of all) { const t = (e.targets || []).find((x) => x.last); if (t && (!best || (e.updatedAt || 0) > (best.e.updatedAt || 0))) best = { e, t }; }
+  if (!best || !(best.e.status === 'CURRENT' || best.e.status === 'REPEATING')) return null;
+  return h('button', { class: 'mg-resume', onclick: () => mgOpen(best.e, best.t) },
+    best.e.cover ? h('img', { src: best.e.cover, alt: '' }) : h('span', { class: 'mg-resume-ic' }, icon('book')),
+    h('span', {}, h('b', {}, `Pick up ${best.e.title}`), h('i', {}, best.t.site.replace('where you left off', 'where you left off').replace(/^./, (c) => c.toUpperCase()))), icon('chevronRight'));
 }
 
 // ---------- the reader, docked beside the page ----------
@@ -236,7 +256,7 @@ function mgReaderLayout(R) {
     h('div', { class: 'rd-bar' },
       h('div', { class: 'rd-title' },
         R.series && R.series.cover ? h('img', { src: R.series.cover, alt: '' }) : h('span', { class: 'rd-ic' }, icon('book')),
-        h('div', {}, h('b', { title: R.series ? R.series.title : R.title }, R.series ? R.series.title : R.title || 'Reader'),
+        h('div', { ondblclick: () => { if (e && e.url) api.openExternal(e.url); }, title: e ? 'Double click to open on AniList' : '' }, h('b', { title: R.series ? R.series.title : R.title }, R.series ? R.series.title : R.title || 'Reader'),
           h('span', {}, [R.loading ? 'Loading' : '', R.chapter ? `Chapter ${R.chapter}` : '', e ? `read to ${e.progress || 0}${e.chapters ? ` of ${e.chapters}` : ''}` : '', R.host].filter(Boolean).join(' · ')))),
       h('div', { class: 'rd-tools' }, btn('chevronDown', 'Hide the reader (it keeps your place)', 'hide'), btn('close', 'Close the reader', 'close'))),
     h('div', { class: 'rd-bar rd-bar2' },
@@ -244,7 +264,14 @@ function mgReaderLayout(R) {
       canEdit ? h('div', { class: 'rd-ch' },
         h('button', { class: 'icon-btn', title: 'One chapter back', onclick: () => mgStep(e, -1) }, '−'),
         h('button', { class: 'btn sm-btn', title: 'Save that you read this chapter', onclick: () => mgStep(e, 1) }, icon('check'), R.chapter && R.chapter > e.progress ? `Ch. ${R.chapter} read` : '+1')) : null,
-      h('div', { class: 'rd-tools' }, btn('expand', 'Full screen (F11)', 'full'), btn('external', 'Open in your browser', 'browser'), btn('copy', 'Pop out into its own window', 'window'))),
+      h('div', { class: 'rd-tools' },
+        h('button', { class: 'icon-btn rd-z', title: 'Smaller (Ctrl and -)', onclick: () => api.readerCmd('zoomout') }, '−'),
+        h('button', { class: 'rd-zv', title: 'Back to 100%', onclick: () => api.readerCmd('zoom0') }, `${R.zoom || 100}%`),
+        h('button', { class: 'icon-btn rd-z', title: 'Bigger (Ctrl and +)', onclick: () => api.readerCmd('zoomin') }, '+'),
+        btn(R.muted ? 'volumeOff' : 'volume', R.muted ? 'Unmute the page' : 'Mute the page', 'mute'),
+        h('button', { class: 'icon-btn', title: 'Copy the link to this page', 'aria-label': 'Copy link', onclick: () => { api.readerCmd('copy'); showToast('Link copied'); } }, icon('link')),
+        btn('expand', 'Full screen (F11)', 'full'), btn('external', 'Open in your browser', 'browser'), btn('copy', 'Pop out into its own window', 'window'))),
+    R.loading ? h('div', { class: 'rd-load' }) : null,
     h('div', { id: 'readerHost', class: 'rd-host' }, R.loading ? h('div', { class: 'spinner' }) : null));
 }
 let mgHostObs = null;

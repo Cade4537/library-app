@@ -2,6 +2,12 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.34.0: the Arcade from your phone
+
+- The phone remote has an **Arcade** tab with every game and your best score. Tap one and it opens on your PC (the window comes to the front), and your phone turns into its **controller**: a D pad, A, B, X, Y, Back and Menu.
+- It works like a real controller in every game: hold a direction to keep moving, use two fingers at once, and slide a finger from one button to the next. The phone buzzes softly on each press. Turn it sideways for the most room.
+- **Quit game** closes the game on the PC; **Done** just puts the controller away. If the phone loses its connection, every button is let go so nothing gets stuck.
+
 ## What's new in 0.33.0: Sync between your PCs
 
 Link this PC to your others (your laptop, say) under **Settings, Sync**. There is no server and no password: a profile name, and PCs paired once with a code.

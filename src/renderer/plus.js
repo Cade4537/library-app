@@ -59,6 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== Toasts: hover keeps them, and they can be clicked =====
   const baseToast = window.showToast;
   window.showToast = (text, kind = 'info', onClick) => {
+    // 0.35.0: a { label, run } action becomes a button on the toast (handled by the toast itself).
+    if (onClick && typeof onClick === 'object') { baseToast(text, kind, onClick); return; }
     baseToast(text, kind);
     const t = [...document.querySelectorAll('#toasts .toast')].reverse().find((x) => x.dataset.text === text);
     if (!t || t.dataset.plus) return;
@@ -481,6 +483,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.35.0': ['52 improvements: the manga reader remembers your page and zoom, can mute, copy the link and zoom from its bar; Statistics days open with everything you did; toasts get buttons; library backups you can restore from Settings', 'The phone remote: refresh, a lost connection banner that reconnects by itself, a search clear button, your last tab, a scroll strip on the trackpad, reverse scroll, a random Arcade game and gentle haptics', 'Plus Arcade sorting and a random game, a streak on Home, Store search when the library has no match, finding changes in What\'s new, and more'],
   '0.34.0': ['Play the Arcade from your phone: the phone remote has an Arcade tab; pick a game and it opens on your PC, with your phone as the controller (D pad, A, B, X, Y, Back and Menu)', 'Hold a direction to keep moving, slide your finger between buttons like a real pad, and the phone buzzes on each press'],
   '0.33.0': ['Sync between your PCs (Settings, Sync): pair your laptop once with a code, and your history and statistics, music, anime and manga, favorites, names, notes, ratings, categories and preferences stay in step over your home network or Tailscale', 'Sign ins, keys and install folders never leave the PC', 'Statistics adds up every PC without counting anything twice', 'One time transfer by file for a PC that cannot reach this one', 'A sync light in the top bar shows when your PCs last synced'],
   '0.32.5': ['Anime page: every genre and tag in the tab you are on, with how many shows have it. Click one (like Isekai) to see only those, click again or Clear filter to go back', 'The search box finds tags too'],
@@ -562,7 +565,13 @@ function whatsNew(v, seen) {
   openModal({
     title: `What's new in ${v}`,
     cls: 'wn-modal',
-    body: h('div', {}, missed > 1 ? h('div', { class: 'wn-missed' }, `You skipped ${missed - 1} ${missed - 1 === 1 ? 'update' : 'updates'} since you last opened Crimson Vault. They are marked below.`) : null, status, list),
+    body: h('div', {}, (() => {
+      // 0.35.0: find a change in any release.
+      const f = h('input', { class: 'text-input wn-find', type: 'search', placeholder: 'Find a change, like lyrics or Sync', spellcheck: 'false' });
+      f.addEventListener('keydown', (e) => e.stopPropagation());
+      f.addEventListener('input', () => { const q = f.value.trim().toLowerCase(); for (const c of list.children) { const hit = !q || c.textContent.toLowerCase().includes(q); c.hidden = !hit; if (q && hit) c.open = true; } });
+      return f;
+    })(), missed > 1 ? h('div', { class: 'wn-missed' }, `You skipped ${missed - 1} ${missed - 1 === 1 ? 'update' : 'updates'} since you last opened Crimson Vault. They are marked below.`) : null, status, list),
     actions: [{ label: 'Open on GitHub', left: true, run: () => { api.openExternal('https://github.com/Cade4537/library-app/blob/main/CHANGELOG.md'); return false; } }, { label: 'Nice', primary: true }],
   });
   if (!api.changelog) { status.remove(); return; }

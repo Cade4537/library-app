@@ -3,6 +3,9 @@ const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, Tray, Menu, globa
 // before anything reads the data folder (the graphics setting used to be read from the wrong one).
 app.setPath('userData', require('path').join(app.getPath('appData'), 'library-app'));
 const { DataGuard } = require('./src/main/dataguard');
+// 0.35.0: an error nobody caught is written to the log (Settings, Help, Open log folder), not lost.
+process.on('unhandledRejection', (e) => { try { require('./src/main/diag').log(`unhandled: ${e && e.stack ? e.stack : e}`); } catch {} });
+process.on('uncaughtException', (e) => { try { require('./src/main/diag').log(`uncaught: ${e && e.stack ? e.stack : e}`); } catch {} });
 const dataGuard = new DataGuard(app.getPath('userData'));
 dataGuard.restoreLocalState();
 const { DiscordRpc } = require('./src/main/discordRpc');
@@ -1440,6 +1443,29 @@ function registerIpc() {
   ipcMain.handle('sync:remove', (_e, id) => sync.removePeer(id));
   ipcMain.handle('sync:names', (_e, profile, device) => { store.data.settings.syncProfileName = String(profile || '').slice(0, 40); store.data.settings.syncDeviceName = String(device || '').slice(0, 40); store.changed(); sync.emit(); return sync.state(); });
   ipcMain.handle('sync:send', async (_e, id) => { const p = sync.peers().find((x) => x.id === id); return p ? sync.syncWith(p, { force: true }) : { ok: false, error: 'Not paired' }; });
+  ipcMain.handle('sync:online', () => { if (sync) setTimeout(() => sync.syncAll().catch(() => {}), 3000); });
+  // 0.35.0: your library backups (Settings, App), and putting one back.
+  ipcMain.handle('backups:list', () => {
+    const fs = require('fs');
+    const dir = require('path').join(app.getPath('userData'), 'backups');
+    try { return fs.readdirSync(dir).filter((n) => /^library-.*\.json$/.test(n)).map((n) => { const st = fs.statSync(require('path').join(dir, n)); return { name: n, at: st.mtimeMs, size: st.size }; }).sort((a, b) => b.at - a.at); } catch { return []; }
+  });
+  ipcMain.handle('backups:restore', async (_e, name) => {
+    const fs = require('fs'); const p = require('path');
+    if (!/^library-[\w.-]+\.json$/.test(String(name))) return { ok: false };
+    const src = p.join(app.getPath('userData'), 'backups', name);
+    try { const j = JSON.parse(fs.readFileSync(src, 'utf8')); if (!j || !j.items) throw new Error('That backup cannot be read.'); } catch (e) { return { ok: false, error: e.message }; }
+    store.saveNow();
+    fs.copyFileSync(store.file, p.join(app.getPath('userData'), 'backups', `library-before-restore-${Date.now()}.json`));
+    store.saveNow = () => {}; store.saveSoon = () => {}; // nothing may write over the restored file before the restart
+    fs.copyFileSync(src, store.file);
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 400);
+    return { ok: true };
+  });
+  ipcMain.handle('reader:clear', async () => {
+    try { if (manga) manga.closeView(); await require('electron').session.fromPartition('persist:reader').clearStorageData(); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ipcMain.handle('app:showFile', (_e, f) => { if (typeof f === 'string' && f) shell.showItemInFolder(f); });
   ipcMain.handle('sync:export', async () => {
     const r = await dialog.showSaveDialog(win, { title: 'Save a transfer file', defaultPath: `Crimson Vault transfer ${new Date().toISOString().slice(0, 10)}.cvsync`, filters: [{ name: 'Crimson Vault transfer', extensions: ['cvsync'] }] });
     if (r.canceled || !r.filePath) return { ok: false };
@@ -1569,7 +1595,7 @@ function registerIpc() {
   ipcMain.handle('manga:open', (_e, url, entry, opts) => (manga ? manga.open(url, entry, opts || {}) : { ok: false }));
   ipcMain.handle('manga:sites', (_e, list, mode) => { if (manga) { manga.setSites(list); if (['inapp', 'window', 'browser'].includes(mode)) manga.mode = mode; } return true; });
   ipcMain.handle('reader:bounds', (_e, b) => { if (manga) manga.setBounds(b); });
-  ipcMain.handle('reader:cmd', (_e, cmd) => { if (manga && ['back', 'forward', 'reload', 'browser', 'window', 'close', 'full'].includes(cmd)) manga.command(cmd); });
+  ipcMain.handle('reader:cmd', (_e, cmd) => { if (manga && ['back', 'forward', 'reload', 'browser', 'window', 'close', 'full', 'mute', 'copy', 'zoomin', 'zoomout', 'zoom0'].includes(cmd)) manga.command(cmd); });
   ipcMain.handle('reader:state', () => (manga ? manga.state() : { open: false }));
   ipcMain.handle('anime:list', async (_e, force) => { try { return await anilist.list(!!force); } catch (e) { return { configured: anilist.configured, error: e.message, entries: (anilist.cache && anilist.cache.entries) || [] }; } });
   ipcMain.handle('anime:save', async (_e, mediaId, patch) => { try { return { ok: true, entry: await anilist.save(mediaId, patch || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
@@ -1685,6 +1711,8 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     sync.start();
+    // Waking the PC, or coming back online, syncs right away instead of waiting up to 5 minutes.
+    try { require('electron').powerMonitor.on('resume', () => setTimeout(() => sync.syncAll().catch(() => {}), 8000)); } catch {}
     if (store.restoredFrom || dataGuard.restored.length) setTimeout(() => sendTo('toast', { text: store.restoredFrom ? 'Your library file was damaged, so Crimson Vault restored it from a backup.' : 'Crimson Vault put your saved sign ins back after they went missing.' }), 5000);
     covers = new CoverService({ store, cacheDir: app.getPath('userData'), getFileIcon: (p, o) => app.getFileIcon(p, o) });
     await covers.init();

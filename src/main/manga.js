@@ -154,6 +154,8 @@ class Manga {
   // Every place this series can be opened, in your order: { site, url, exact, custom }.
   targets(e) {
     const out = [];
+    const last = (this.d.store.data.readerLast || {})[e.mediaId];
+    if (last && last.url) out.push({ site: last.chapter ? `where you left off (ch. ${last.chapter})` : 'where you left off', url: last.url, exact: true, last: true });
     const q = encodeURIComponent(e.title || e.romaji || '');
     for (const s of this.siteList()) {
       const d = s.domain;
@@ -171,7 +173,7 @@ class Manga {
       if (tpl) out.push({ site: name, url: tpl.replace('{q}', q), exact: false });
     }
     // An exact page for this series beats a search, so those go first (in your order otherwise).
-    out.sort((x, y) => (y.exact ? 1 : 0) - (x.exact ? 1 : 0));
+    out.sort((x, y) => (y.last ? 2 : y.exact ? 1 : 0) - (x.last ? 2 : x.exact ? 1 : 0));
     // Official links AniList knows that are not on your list.
     for (const l of e.links || []) {
       const h = host(l.url);
@@ -193,16 +195,23 @@ class Manga {
       if (i.alt && i.key === 'ArrowLeft' && nav.canGoBack()) { nav.goBack(); ev.preventDefault(); }
       else if (i.alt && i.key === 'ArrowRight' && nav.canGoForward()) { nav.goForward(); ev.preventDefault(); }
       else if (i.key === 'F11') { onFull('toggle'); ev.preventDefault(); }
+      else if (i.key === 'F5' || (i.control && i.key.toLowerCase() === 'r')) { wc.reload(); ev.preventDefault(); }
       else if (i.key === 'Escape') { if (onFull('exit')) ev.preventDefault(); }
       else if (i.control && !i.alt && ['=', '+', '-', '_', '0'].includes(i.key)) {
         ev.preventDefault();
         const z = wc.getZoomFactor();
         wc.setZoomFactor(i.key === '0' ? 1 : Math.max(0.5, Math.min(2.5, Math.round((z + (i.key === '-' || i.key === '_' ? -0.1 : 0.1)) * 10) / 10)));
+        this.saveZoom(wc); this.emit();
       }
     });
     wc.on('enter-html-full-screen', () => onFull(true));
     wc.on('leave-html-full-screen', () => onFull(false));
     const st = () => this.emit();
+    // 0.35.0: remember the page you were on for each series, and the zoom you like on each site.
+    wc.on('did-navigate', (_e, u) => this.remember(u));
+    wc.on('did-navigate-in-page', (_e, u, main) => { if (main) this.remember(u); });
+    wc.on('did-finish-load', () => { const z = (this.d.store.data.readerZoom || {})[host(wc.getURL())]; if (z && z !== wc.getZoomFactor()) wc.setZoomFactor(z); });
+    wc.on('zoom-changed', () => setTimeout(() => this.saveZoom(wc), 50));
     for (const e of ['did-start-loading', 'did-stop-loading', 'did-navigate', 'did-navigate-in-page']) wc.on(e, st);
     wc.on('page-title-updated', (_e, title) => { this.sawTitle(title); st(); });
   }
@@ -243,6 +252,24 @@ class Manga {
   }
 
   stopTimer() { clearInterval(this.timer); this.timer = null; }
+
+  remember(u) {
+    const f = this.readerFor;
+    if (!f || !/^https:\/\//i.test(String(u || ''))) return;
+    const d = this.d.store.data;
+    const m = d.readerLast || (d.readerLast = {});
+    m[f.mediaId] = { url: String(u).slice(0, 1000), at: Date.now(), chapter: this.chapter.n || 0, title: f.title };
+    const keys = Object.keys(m);
+    if (keys.length > 300) { keys.sort((a, b) => m[a].at - m[b].at); for (const k of keys.slice(0, keys.length - 300)) delete m[k]; }
+    this.d.store.saveSoon();
+  }
+  saveZoom(wc) {
+    const h = host(wc.getURL());
+    if (!h) return;
+    const z = this.d.store.data.readerZoom || (this.d.store.data.readerZoom = {});
+    z[h] = Math.round(wc.getZoomFactor() * 100) / 100;
+    this.d.store.saveSoon();
+  }
 
   // The page tells where the reader goes (its placeholder box), or null to hide it.
   setBounds(b) {
@@ -286,6 +313,13 @@ class Manga {
     else if (cmd === 'browser') shell.openExternal(wc.getURL());
     else if (cmd === 'window') { const u = wc.getURL(); this.closeView(true); this.openWindow(u); }
     else if (cmd === 'full') this.setFull('toggle');
+    else if (cmd === 'mute') { wc.setAudioMuted(!wc.isAudioMuted()); this.emit(); }
+    else if (cmd === 'copy') require('electron').clipboard.writeText(wc.getURL());
+    else if (cmd === 'zoomin' || cmd === 'zoomout' || cmd === 'zoom0') {
+      const z = wc.getZoomFactor();
+      wc.setZoomFactor(cmd === 'zoom0' ? 1 : Math.max(0.5, Math.min(2.5, Math.round((z + (cmd === 'zoomin' ? 0.1 : -0.1)) * 10) / 10)));
+      this.saveZoom(wc); this.emit();
+    }
   }
 
   closeView(keepTimer) {
@@ -306,7 +340,7 @@ class Manga {
     return {
       open: true, full: this.full, loading: wc.isLoading(), title: wc.getTitle(), host: host(wc.getURL()),
       canBack: wc.navigationHistory.canGoBack(), canForward: wc.navigationHistory.canGoForward(),
-      series: this.readerFor, chapter: this.chapter.n || 0,
+      series: this.readerFor, chapter: this.chapter.n || 0, muted: wc.isAudioMuted(), zoom: Math.round(wc.getZoomFactor() * 100),
     };
   }
   emit() { if (this.d.onState) this.d.onState(this.state()); }

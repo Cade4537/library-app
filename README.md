@@ -219,11 +219,75 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.34.0: the Arcade from your phone
+## What's new in 0.35.0: 52 improvements
 
-- The phone remote has an **Arcade** tab with every game and your best score. Tap one and it opens on your PC (the window comes to the front), and your phone turns into its **controller**: a D pad, A, B, X, Y, Back and Menu.
-- It works like a real controller in every game: hold a direction to keep moving, use two fingers at once, and slide a finger from one button to the next. The phone buzzes softly on each press. Turn it sideways for the most room.
-- **Quit game** closes the game on the PC; **Done** just puts the controller away. If the phone loses its connection, every button is let go so nothing gets stuck.
+**Manga reader**
+1. Remembers the page you were on for each series: Read becomes **Continue** and opens that page.
+2. A **Pick up** banner on the Manga page for the series you read last.
+3. Remembers the zoom you like on each site.
+4. Zoom buttons in the reader bar (−, the current %, +).
+5. **Mute** the page (for sites that autoplay sound).
+6. **Copy the link** to the page you are on.
+7. F5 or Ctrl+R reloads the page.
+8. A thin loading bar while a page loads.
+9. Double click the series name in the reader bar to open it on AniList.
+10. Ctrl+M shows or hides the reader from anywhere.
+
+**Manga page**
+11. Sort your list: recently updated, A to Z, most read, fewest chapters left, your score.
+12. Each card shows how many chapters are left.
+13. / jumps to the search box; Escape clears it and closes the results.
+
+**Statistics**
+14. Click any day (calendar or daily chart) for everything you did: time played, watched, listened and read, and every game with its sessions, start time and PC.
+15. The hover details name the game you played most that day.
+16. **Copy summary** copies a short line about the range to paste anywhere.
+17. Keys 1 to 4 switch between 7 days, 30 days, 90 days and a year.
+18. Your week (the recap) also shows anime, music and reading time.
+19. A missing anime cover falls back to its initial.
+
+**Home, Arcade, Library**
+20. Your activity streak beside today's play time.
+21. The clock shows the full date when you hover it.
+22. Arcade: **Random game**.
+23. Arcade: sort by our order, played last, or A to Z.
+24. A search with no matches offers **Search the Store** for it.
+
+**Toasts and What's new**
+25. Click a toast to close it.
+26. Toasts can carry a button (like **Show** for a saved file).
+27. Toasts are read aloud by screen readers.
+28. What's new has a search box to find any change in any release.
+
+**Your data and Sync**
+29. Settings, **Your data**: your library backups (daily and before each update) with **Restore**, which keeps a copy of how things are now so it can be undone.
+30. **Clear the reader** signs you out of every site in the manga reader.
+31. Sync runs right away when the PC wakes from sleep.
+32. Sync runs right away when the connection comes back.
+33. Each paired PC shows how many library changes came in.
+34. Click the pairing code to copy it; its minutes count down live.
+35. Saving a transfer file offers **Show** to open its folder.
+
+**Quality and accessibility**
+36. Errors nobody caught are written to the log instead of being lost.
+37. Every icon only button has a name for screen readers.
+38. A clear focus outline for keyboard users.
+39. Wave and Fusion backgrounds stop moving while the window is in the background, saving power.
+40. The phone remote's mouse and keyboard are capped at 120 inputs a second, so a bad connection cannot flood the PC.
+
+**Phone remote**
+41. A refresh button in the header.
+42. A banner when the connection to the PC is lost, and it reconnects by itself.
+43. A clear button in the search box.
+44. Enter closes the keyboard after a search.
+45. Opens on the tab you used last.
+46. A scroll strip on the right edge of the trackpad.
+47. Reverse scroll, remembered.
+48. Arcade: **Random game**.
+49. Gentle haptics on launches, music controls, chapter buttons and Arcade picks.
+50. The library search finds as you type and keeps your place.
+51. Quick taps on the Arcade controller always reach the PC.
+52. The trackpad strip and pad never fight over one finger.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

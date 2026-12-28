@@ -38,6 +38,7 @@ function spHover(el, content) {
   };
   const hide = () => spTip().classList.remove('on');
   el.addEventListener('mouseenter', show);
+  if (el.classList.contains('sp-cell') || el.classList.contains('sp-dcol')) el.addEventListener('click', () => { hide(); if (el._day && typeof spDayModal === 'function') spDayModal(el._day.t, el._day.d); });
   el.addEventListener('focus', show);
   el.addEventListener('mouseleave', hide);
   el.addEventListener('blur', hide);
@@ -47,7 +48,8 @@ function spHover(el, content) {
 function spDayTip(t, d) {
   const rows = SP_KEYS.map((k) => h('div', { class: 'sp-tr' }, h('i', { style: { background: SP_COLORS[k] } }), h('span', {}, SP_NAMES[k]), h('b', {}, spMin(d && d[k]))));
   const eps = d && d.e ? h('div', { class: 'sp-tsub' }, `${d.e} ${d.e === 1 ? 'episode' : 'episodes'} of anime`) : null;
-  return [h('div', { class: 'sp-th' }, spDate(t, true)), ...rows, eps].filter(Boolean);
+  const top = typeof spTopGame === 'function' && d && d.g >= 1 ? spTopGame(t) : null;
+  return [h('div', { class: 'sp-th' }, spDate(t, true)), ...rows, eps, top ? h('div', { class: 'sp-tsub' }, `Most played: ${top}`) : null, h('div', { class: 'sp-tsub sp-hint' }, 'Click for the whole day')].filter(Boolean);
 }
 
 // Days in a row with anything played, watched or listened, ending today (or yesterday).
@@ -72,6 +74,7 @@ const SP_RANGES = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, 'Year'
 
 // The top of the page: the range, totals for it, and a CSV export.
 function spSummary(days, sessions, onRange) {
+  window.SP_SESS = sessions; window.SP_REDRAW = onRange;
   const range = prefs.get('statsRange', 30);
   const today = dayStart(Date.now());
   const list = Array.from({ length: range }, (_, i) => { const t = today - (range - 1 - i) * DAY; return { t, d: days[spKey(t)] || null }; });
@@ -91,7 +94,12 @@ function spSummary(days, sessions, onRange) {
   return h('div', { class: 'sp-summary' },
     h('div', { class: 'sp-bar' },
       h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Time range' }, SP_RANGES.map(([n, label]) => h('button', { class: n === range ? 'on' : '', role: 'tab', 'aria-selected': String(n === range), onclick: () => { prefs.set('statsRange', n); onRange(); } }, label))),
-      h('button', { class: 'btn ghost', onclick: exportCsv, title: 'Every day Crimson Vault has, as a spreadsheet' }, 'Export CSV')),
+      h('div', { class: 'row', style: { gap: '6px' } },
+        h('button', { class: 'btn ghost', title: 'A short summary of this range, to paste anywhere', onclick: () => {
+          const txt = `My last ${range} days in Crimson Vault: ${spMin(sum('g'))} played, ${spMin(sum('a'))} of anime, ${spMin(sum('m'))} of music, ${spMin(sum('r'))} reading. Best streak ${st.best} days.`;
+          navigator.clipboard.writeText(txt).then(() => showToast('Summary copied')).catch(() => showToast('Could not copy', 'error'));
+        } }, icon('copy'), 'Copy summary'),
+        h('button', { class: 'btn ghost', onclick: exportCsv, title: 'Every day Crimson Vault has, as a spreadsheet' }, 'Export CSV'))),
     h('div', { class: 'st-tiles' },
       tile('Played', spMin(sum('g')), change('g'), SP_COLORS.g),
       tile('Watched', spMin(sum('a')), `${list.reduce((a, x) => a + ((x.d && x.d.e) || 0), 0)} episodes · ${change('a')}`, SP_COLORS.a),
@@ -116,6 +124,7 @@ function spCalendar(days) {
   let lastMonth = -1;
   cells.forEach((c, i) => {
     const el = h('span', { class: `sp-cell l${level(val(c.d))}` + (c.t === today ? ' today' : ''), 'aria-label': `${spDate(c.t, true)}: ${SP_KEYS.map((k) => `${SP_NAMES[k].toLowerCase()} ${spMin(c.d && c.d[k])}`).join(', ')}` });
+    el._day = c;
     spHover(el, () => spDayTip(c.t, c.d));
     grid.append(el);
     const m = new Date(c.t).getMonth();
@@ -149,6 +158,7 @@ function spDaily(days) {
       const col = h('div', { class: 'sp-dcol' + (x.t === today ? ' today' : '') },
         h('div', { class: 'sp-stack' }, ['r', 'm', 'a', 'g'].map((k) => ((x.d && x.d[k]) >= 0.5 ? h('span', { style: { height: `${(x.d[k] / peak) * 100}%`, background: SP_COLORS[k] } }) : null))),
         h('i', {}, label(x.t, i)));
+      col._day = x;
       spHover(col, () => spDayTip(x.t, x.d));
       return col;
     })));
@@ -266,7 +276,7 @@ async function spAnime(box) {
     const fMin = list.reduce((a, s) => a + s.minutes, 0);
     filterLabel.textContent = st.filter ? `${list.length} ${list.length === 1 ? 'show' : 'shows'} tagged ${st.filter.name} · ${spMin(fMin)}` : `${list.length} shows`;
     listBox.replaceChildren(...(list.length ? list.slice(0, 60).map((s) => h('button', { class: 'sp-show', onclick: () => { if (s.url) api.openExternal(s.url); }, title: s.url ? 'Open on AniList' : s.name },
-      h('div', { class: 'sp-cover' }, s.cover ? h('img', { src: s.cover, alt: '', loading: 'lazy' }) : h('span', {}, s.name.slice(0, 1))),
+      h('div', { class: 'sp-cover' }, s.cover ? h('img', { src: s.cover, alt: '', loading: 'lazy', onerror: (ev) => ev.target.replaceWith(h('span', {}, s.name.slice(0, 1))) }) : h('span', {}, s.name.slice(0, 1))),
       h('div', { class: 'sp-sinfo' },
         h('b', {}, s.name),
         h('span', {}, [s.epsWatched ? `${s.epsWatched}${s.total ? ` of ${s.total}` : ''} ${s.epsWatched === 1 && !s.total ? 'episode' : 'episodes'}` : '', s.minutes ? spMin(s.minutes) : '', s.score ? `scored ${s.score}` : '', s.status ? s.status.toLowerCase() : ''].filter(Boolean).join(' · ')),

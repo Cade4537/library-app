@@ -181,6 +181,10 @@ class RemoteServer {
     if (url.pathname === '/api/input' && req.method === 'GET') return this.send(res, 200, { on: this.api.inputOn ? this.api.inputOn() : false });
     const im = url.pathname.match(/^\/api\/input\/(move|click|scroll|text|key)$/);
     if (im && req.method === 'POST') {
+      // 0.35.0: at most 120 inputs a second, so a bad connection replaying requests cannot flood the PC.
+      const sec = Math.floor(Date.now() / 1000);
+      if (this.inSec !== sec) { this.inSec = sec; this.inCount = 0; }
+      if (++this.inCount > 120) return this.send(res, 429, { ok: false });
       const q = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, String(v).slice(0, 220)]));
       return this.send(res, 200, this.api.input ? this.api.input(im[1], q) : { ok: false });
     }
@@ -289,11 +293,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 .mb button:active,.keys button:active{background:#34343b}
 .kb{display:flex;gap:8px;margin-top:14px}.kb input{flex:1}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.keys button{height:42px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--t);font-weight:700;font-size:13px}
-.spd{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--m);font-size:13px}.spd input{flex:1}
+.spd{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--m);font-size:13px}.spd input[type=range]{flex:1}
+.brand{display:flex;align-items:center}.rf{margin-left:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--t);font-size:17px}
+.rf.spin{animation:rfs .8s linear infinite}@keyframes rfs{to{transform:rotate(360deg)}}
+.off{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#3a2a0c;color:#ffd27a;font-size:13px}
+.bar{position:relative}.qx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:0;background:var(--p2);color:var(--t);font-size:18px;line-height:1}
+.strip{position:absolute;right:0;top:0;bottom:0;width:38px;border-left:1px dashed var(--line);border-radius:0 18px 18px 0;display:flex;align-items:center;justify-content:center;color:#3a3a42;font-size:11px;writing-mode:vertical-rl}
 </style></head><body>
-<header><div class="brand"><span class="gem"></span>Crimson Vault</div>
+<header><div class="brand"><span class="gem"></span>Crimson Vault<button id="rf" class="rf" aria-label="Refresh">↻</button></div><div id="off" class="off" hidden>Lost the connection to your PC. Trying again…</div>
 <div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="arc">Arcade</button><button data-tab="read" id="readTab" hidden>Reading</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
-<div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off"></div>
+<div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off" enterkeyhint="search"><button id="qx" class="qx" aria-label="Clear" hidden>×</button></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
 </header>
 <main id="main"></main>
@@ -327,8 +336,9 @@ async function loadArcade(){try{arcade=await api('/api/arcade')}catch(e){arcade=
 function renderArcadeTab(){
  const a=arcade;
  if(!a||!a.games||!a.games.length){$('#main').innerHTML='<div class="note2">Open Crimson Vault on your PC to play its Arcade from here.</div>';return}
- $('#main').innerHTML='<div class="note2">The game plays on your PC screen; your phone becomes the controller.</div><div class="ag">'+a.games.map((g)=>'<button data-ag="'+esc(g.id)+'"><b>'+esc(g.name)+'</b><span>'+esc(g.sub)+'</span><i>'+esc(g.bestLabel)+': '+esc(g.best)+'</i></button>').join('')+'</div>';
- document.querySelectorAll('[data-ag]').forEach((b)=>b.onclick=async()=>{const x=await fetch('/api/arcade/open/'+b.dataset.ag,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));if(!x.ok){toast('Could not open it');return}openController(b.querySelector('b').textContent)});
+ $('#main').innerHTML='<div class="note2">The game plays on your PC screen; your phone becomes the controller.</div><button class="btn pri" id="agr" style="width:100%;margin-bottom:10px">Random game</button><div class="ag">'+a.games.map((g)=>'<button data-ag="'+esc(g.id)+'"><b>'+esc(g.name)+'</b><span>'+esc(g.sub)+'</span><i>'+esc(g.bestLabel)+': '+esc(g.best)+'</i></button>').join('')+'</div>';
+ const rb=$('#agr');if(rb)rb.onclick=()=>{const bs=[...document.querySelectorAll('[data-ag]')];if(bs.length)bs[Math.floor(Math.random()*bs.length)].click()};
+ document.querySelectorAll('[data-ag]').forEach((b)=>b.onclick=async()=>{buzz();const x=await fetch('/api/arcade/open/'+b.dataset.ag,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));if(!x.ok){toast('Could not open it');return}openController(b.querySelector('b').textContent)});
 }
 // Buttons send which are held (as one number) when it changes, and again every 400 ms while held.
 const BITS={a:0,b:1,x:2,y:3,view:8,menu:9,up:12,down:13,left:14,right:15};
@@ -371,7 +381,7 @@ function renderReading(){
   '<div class="rb"><button class="go" data-ro="'+e.id+'">Read on PC</button><a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">On phone</a>'+(r.canEdit?'<button data-rs="prev" data-id="'+e.id+'">−1</button><button data-rs="next" data-id="'+e.id+'">+1</button>':'')+'</div></div></div>';
  $('#main').innerHTML=(now.length?'<div class="note2">Reading</div>'+now.map(card).join(''):'')+(plan.length?'<div class="note2">Plan to read</div>'+plan.map(card).join(''):'')+(!now.length&&!plan.length?'<div class="note2">Nothing on your reading list yet.</div>':'');
  document.querySelectorAll('[data-ro]').forEach((b)=>b.onclick=async()=>{const x=await fetch('/api/manga/open/'+b.dataset.ro,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));toast(x.ok?'Opened on your PC':(x.error||'Could not open it'))});
- document.querySelectorAll('[data-rs]').forEach((b)=>b.onclick=async()=>{const x=await fetch('/api/manga/'+b.dataset.rs+'/'+b.dataset.id,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));if(!x.ok){toast(x.error||'Could not save');return}const e=reading.entries.find((y)=>String(y.id)===b.dataset.id);if(e){e.progress=x.progress;if(e.status==='PLANNING')e.status='CURRENT'}renderReading()});
+ document.querySelectorAll('[data-rs]').forEach((b)=>b.onclick=async()=>{buzz();const x=await fetch('/api/manga/'+b.dataset.rs+'/'+b.dataset.id,{method:'POST'}).then((q)=>q.json()).catch(()=>({}));if(!x.ok){toast(x.error||'Could not save');return}const e=reading.entries.find((y)=>String(y.id)===b.dataset.id);if(e){e.progress=x.progress;if(e.status==='PLANNING')e.status='CURRENT'}renderReading()});
 }
 // ---------- Mouse and keyboard ----------
 let inputOn=false,speed=+(localStorage.getItem('cvSpeed')||1.6);
@@ -382,17 +392,21 @@ let acc={x:0,y:0},sending=false,scrollAcc=0;
 function flushMove(){if(sending||(!Math.round(acc.x)&&!Math.round(acc.y)))return;const x=Math.round(acc.x),y=Math.round(acc.y);acc.x-=x;acc.y-=y;sending=true;fetch('/api/input/move?x='+x+'&y='+y,{method:'POST'}).catch(()=>{}).finally(()=>{sending=false;flushMove()})}
 setInterval(flushMove,25);
 function renderPad(){
- $('#main').innerHTML='<div class="pad" id="pad"><span style="pointer-events:none">Drag to move. Tap to click.<br>Two fingers: drag to scroll, tap to right click.<br>Hold, then drag, to select or move things.</span></div>'+
+ $('#main').innerHTML='<div class="pad" id="pad"><span style="pointer-events:none">Drag to move. Tap to click.<br>Two fingers: drag to scroll, tap to right click.<br>Hold, then drag, to select or move things.</span><div class="strip" id="strip">scroll</div></div>'+
  '<div class="mb"><button data-mc="l">Left click</button><button data-mc="r">Right click</button></div>'+
- '<div class="spd">Speed <input type="range" min="0.6" max="4" step="0.1" value="'+speed+'" id="spd"></div>'+
+ '<div class="spd">Speed <input type="range" min="0.6" max="4" step="0.1" value="'+speed+'" id="spd"><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="rev"'+(localStorage.getItem('cvRev')==='1'?' checked':'')+'>Reverse scroll</label></div>'+
  '<div class="kb"><input id="kbIn" placeholder="Type here to type on the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="btn" style="height:40px;padding:0 14px" data-k="enter">Enter</button></div>'+
  '<div class="keys">'+[['backspace','⌫'],['esc','Esc'],['tab','Tab'],['win','Start'],['left','←'],['up','↑'],['down','↓'],['right','→'],['alt+tab','Alt+Tab'],['ctrl+c','Copy'],['ctrl+v','Paste'],['f11','F11'],['space','Space'],['alt+f4','Alt+F4'],['win+d','Desktop'],['delete','Del']].map((k)=>'<button data-k="'+k[0]+'">'+k[1]+'</button>').join('')+'</div>';
- const pad=$('#pad');const pts=new Map();let start=0,moved=0,multi=false,lastMid=null,holdT=0,dragging=false;
+ const pad=$('#pad');const pts=new Map();const rev=()=>localStorage.getItem('cvRev')==='1'?-1:1;
+ // The strip on the right edge scrolls with one finger.
+ const strip=$('#strip');let sy=null,sacc=0;strip.addEventListener('pointerdown',(e)=>{e.stopPropagation();strip.setPointerCapture(e.pointerId);sy=e.clientY;sacc=0});
+ strip.addEventListener('pointermove',(e)=>{if(sy==null)return;e.stopPropagation();sacc+=(sy-e.clientY);sy=e.clientY;const st=Math.trunc(sacc/24);if(st){sacc-=st*24;inPost('scroll',{v:st*rev(),h:0})}});
+ const sup=(e)=>{e.stopPropagation();sy=null};strip.addEventListener('pointerup',sup);strip.addEventListener('pointercancel',sup);let start=0,moved=0,multi=false,lastMid=null,holdT=0,dragging=false;
  pad.addEventListener('pointerdown',(e)=>{pad.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pad.classList.add('act');
   if(pts.size===1){start=Date.now();moved=0;multi=false;holdT=setTimeout(()=>{if(moved<8){dragging=true;inPost('click',{b:'ld'});if(navigator.vibrate)navigator.vibrate(15)}},450)}
   else{multi=true;clearTimeout(holdT);const a=[...pts.values()];lastMid=(a[0].y+a[1].y)/2}});
  pad.addEventListener('pointermove',(e)=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-  if(pts.size>=2){const a=[...pts.values()];const mid=(a[0].y+a[1].y)/2;scrollAcc+=(lastMid-mid);lastMid=mid;const steps=Math.trunc(scrollAcc/28);if(steps){scrollAcc-=steps*28;inPost('scroll',{v:steps,h:0})}return}
+  if(pts.size>=2){const a=[...pts.values()];const mid=(a[0].y+a[1].y)/2;scrollAcc+=(lastMid-mid);lastMid=mid;const steps=Math.trunc(scrollAcc/28);if(steps){scrollAcc-=steps*28;inPost('scroll',{v:steps*rev(),h:0})}return}
   if(moved>8)clearTimeout(holdT);
   // Faster finger, farther pointer: like a laptop trackpad.
   const v=Math.hypot(dx,dy);const k=speed*(1+Math.min(v,30)/18);acc.x+=dx*k;acc.y+=dy*k});
@@ -406,6 +420,7 @@ function renderPad(){
  document.querySelectorAll('[data-mc]').forEach((b)=>b.onclick=()=>inPost('click',{b:b.dataset.mc}));
  document.querySelectorAll('.keys [data-k],.kb [data-k]').forEach((b)=>b.onclick=()=>inPost('key',{k:b.dataset.k}));
  $('#spd').oninput=(e)=>{speed=+e.target.value;localStorage.setItem('cvSpeed',speed)};
+ $('#rev').onchange=(e)=>localStorage.setItem('cvRev',e.target.checked?'1':'0');
  // Typing: what you type goes to the PC as you type it; Backspace on an empty box still deletes there.
  const kb=$('#kbIn');let prev='';
  kb.addEventListener('input',()=>{const v=kb.value;if(v.startsWith(prev)){const add=v.slice(prev.length);if(add)inPost('text',{t:add})}else{let common=0;while(common<v.length&&common<prev.length&&v[common]===prev[common])common++;for(let i=0;i<prev.length-common;i++)inPost('key',{k:'backspace'});const add=v.slice(common);if(add)inPost('text',{t:add})}prev=v;if(v.length>60){kb.value='';prev=''}});
@@ -418,13 +433,14 @@ function miniHtml(){if(!mus.active)return'';return'<div class="mini">'+(artSrc?'
 function renderMusic(){if(!mus.active){$('#main').innerHTML='<div class="empty">Nothing is playing on your PC.<br>Start a song in Apple Music, Spotify or your browser.</div>'+soundHtml();wire();wireSound();return}
  const pos=mus.playing?Math.min(mus.dur||1e9,(mus.pos||0)+(Date.now()-mus.at)/1000):(mus.pos||0);
  $('#main').innerHTML='<div class="player"><div class="cover">'+(artSrc?'<img src="'+artSrc+'">':'')+'</div><div><div class="ptitle">'+esc(mus.title)+'</div><div class="partist">'+esc([mus.artist,mus.album].filter(Boolean).join(' · '))+'</div></div>'+(mus.dur?'<div class="prog"><span style="width:'+Math.min(100,pos/mus.dur*100)+'%"></span></div><div class="times"><span>'+mmss(pos)+'</span><span>'+mmss(mus.dur)+'</span></div>':'')+'<div class="ctl"><button class="ic" data-c="prev" aria-label="Previous song">'+IC.prev+'</button><button class="ic big" data-c="toggle" aria-label="'+(mus.playing?'Pause':'Play')+'">'+(mus.playing?IC.pause:IC.play)+'</button><button class="ic" data-c="next" aria-label="Next song">'+IC.next+'</button></div>'+soundHtml()+'</div>';wire();wireSound()}
-function wire(){document.querySelectorAll('[data-c]').forEach((b)=>b.onclick=()=>cmd(b.dataset.c))}
+function wire(){document.querySelectorAll('[data-c]').forEach((b)=>b.onclick=()=>{buzz();cmd(b.dataset.c)})}
 const $=(s)=>document.querySelector(s);
 const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtB=(n)=>{if(!n)return'';const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(n<10&&i>2?1:0)+' '+u[i]};
 const hrs=(m)=>!m?'':m<60?m+' min':(m/60).toFixed(m<600?1:0)+' hrs';
 const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
-const api=async(p,m='GET')=>{const r=await fetch(p,{method:m});if(r.status===401){location.reload();throw 0}return r.json()};
+const api=async(p,m='GET')=>{let r;try{r=await fetch(p,{method:m})}catch(e){$('#off').hidden=false;throw e}$('#off').hidden=true;if(r.status===401){location.reload();throw 0}return r.json()};
+const buzz=(ms)=>{if(navigator.vibrate)navigator.vibrate(ms||10)};
 const art=(it)=>it.cover?'<img loading="lazy" src="/cover/'+encodeURIComponent(it.id)+'">':'<div class="ini">'+esc((it.name.match(/[A-Za-z0-9]/)||['?'])[0])+'</div>';
 async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();await loadArcade();if(tab!=='pad'&&!document.querySelector('.ctl'))render()}
 function list(){let l=lib.filter((it)=>!it.hidden);
@@ -451,7 +467,7 @@ function openSheet(id){const it=lib.find((x)=>x.id===id);if(!it)return;
  (it.installed&&it.kind==='game'?'<button class="btn dan" data-a="uninstall">Uninstall…</button>':'')+'<button class="btn" data-a="close">Close</button></div>';
  $('#sheet').classList.add('on');
  $('#sheetIn').querySelectorAll('[data-a]').forEach((b)=>b.onclick=()=>act(it,b.dataset.a))}
-async function act(it,a){if(a==='close')return $('#sheet').classList.remove('on');
+async function act(it,a){if(a==='close')return $('#sheet').classList.remove('on');buzz(15);
  if(a==='uninstall'&&!confirm('Uninstall '+it.name+' from your PC? The launcher on the PC may ask to confirm too.'))return;
  $('#sheet').classList.remove('on');const r=await api('/api/'+a+'/'+encodeURIComponent(it.id),'POST');
  toast(r.ok?(r.message||(a==='launch'?'Starting '+it.name+' on your PC':a==='install'?'Opening the install on your PC':'Uninstall started')):(r.error||'Something went wrong'));setTimeout(load,2500)}
@@ -459,10 +475,16 @@ async function renderStorage(){const d=await api('/api/drives');const inst=lib.f
  $('#main').innerHTML='<h3>Drives</h3>'+(d||[]).map((x)=>'<div class="drive"><b>'+esc(x.id)+'</b> '+esc(x.label||'')+'<div class="meter"><span style="width:'+Math.round((1-x.free/x.size)*100)+'%"></span></div>'+fmtB(x.free)+' free of '+fmtB(x.size)+'</div>').join('')+
  '<h3>Installed games by size</h3>'+(inst.length?inst.map((it)=>'<div class="row"><div class="thumb"><div class="art">'+art(it)+'</div></div><div class="tx"><div>'+esc(it.name)+'</div><div>'+fmtB(it.size)+' · '+esc(it.drive||'')+'</div></div><button data-id="'+esc(it.id)+'">Uninstall</button></div>').join(''):'<div class="empty">No sizes yet</div>');
  document.querySelectorAll('.row button').forEach((b)=>b.onclick=()=>act(lib.find((x)=>x.id===b.dataset.id),'uninstall'))}
-document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=async()=>{tab=b.dataset.tab;if(tab==='mus')await loadSound();document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=async()=>{tab=b.dataset.tab;try{localStorage.setItem('cvTab',tab)}catch(e){}if(tab==='mus')await loadSound();document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b));render()});
+// The tab you used last opens again next time.
+try{const t=localStorage.getItem('cvTab');const b=t&&document.querySelector('.tabs button[data-tab="'+t+'"]');if(b&&t!=='pad'&&t!=='read'){tab=t;document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b))}}catch(e){}
+$('#rf').onclick=async()=>{$('#rf').classList.add('spin');buzz();try{await load()}catch(e){}$('#rf').classList.remove('spin')};
+$('#qx').onclick=()=>{$('#q').value='';q='';$('#qx').hidden=true;render();$('#q').focus()};
+$('#q').addEventListener('keydown',(e)=>{if(e.key==='Enter')e.target.blur()});
 document.querySelectorAll('#seg button').forEach((b)=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('#seg button').forEach((x)=>x.classList.toggle('on',x===b));render()});
-$('#q').oninput=(e)=>{q=e.target.value.trim();render()};$('#sheet').onclick=(e)=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
-load();setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
+$('#q').oninput=(e)=>{q=e.target.value.trim();$('#qx').hidden=!e.target.value;render()};$('#sheet').onclick=(e)=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
+load().catch(()=>{});setInterval(()=>{if(document.visibilityState==='visible')load().catch(()=>{})},20000);
+setInterval(()=>{if(!$('#off').hidden)load().catch(()=>{})},4000);
 // Music refreshes quickly while you look at it; the progress bar moves in between.
 setInterval(async()=>{if(document.visibilityState!=='visible')return;if(tab==='mus'){await loadMusic();await loadSound();if(!(document.activeElement&&document.activeElement.type==='range'))render()}else if(tab==='lib'){const was=mus.title+mus.playing;await loadMusic();if(was!==mus.title+mus.playing)render()}},3000);
 setInterval(()=>{if(tab==='mus'&&mus.playing&&document.visibilityState==='visible'){const s=document.querySelector('.prog span'),t=document.querySelector('.times span');if(s&&mus.dur){const p=Math.min(mus.dur,(mus.pos||0)+(Date.now()-mus.at)/1000);s.style.width=Math.min(100,p/mus.dur*100)+'%';if(t)t.textContent=mmss(p)}}},1000);

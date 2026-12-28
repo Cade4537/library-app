@@ -64,7 +64,7 @@ class Sync {
       enabled: this.enabled, port: PORT, deviceId: this.deviceId(), deviceName: this.deviceName(), profile: this.s.syncProfileName || '',
       addresses: this.addresses(), tailscale: tailscaleAddress(), listening: !!this.server, error: this.serverError || '',
       code: this.code && this.code.until > Date.now() ? this.code : null, busy: this.busy,
-      peers: this.peers().map((p) => ({ id: p.id, name: p.name, addrs: p.addrs, lastSync: p.lastSync || 0, lastAddr: p.lastAddr || '', error: p.error || '' })),
+      peers: this.peers().map((p) => ({ id: p.id, name: p.name, addrs: p.addrs, lastSync: p.lastSync || 0, lastAddr: p.lastAddr || '', error: p.error || '', lastChanges: p.lastChanges || 0 })),
     };
   }
   emit() { if (this.d.onState) this.d.onState(this.state()); }
@@ -276,6 +276,7 @@ class Sync {
       d.prefsAt = Math.max(d.prefsAt || 0, pr.at || Date.now());
       this.d.onPrefs(pr.values);
     }
+    if (peer && peer.id) { const pp = this.peers().find((x) => x.id === peer.id); if (pp) { pp.lastChanges = changed; pp.lastPrefs = !!(pr && pr.values && (p.force || (pr.at || 0) >= (d.prefsAt || 0))); } }
     this.d.store.changed();
     if (this.d.onMerged) this.d.onMerged({ peer: peer && peer.name, changed });
   }

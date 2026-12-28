@@ -890,14 +890,14 @@ function renderGrid() {
   empty.hidden = list.length > 0;
   if (!list.length) {
     let msg;
-    if (S.search) msg = ['Nothing matches that search', 'Try a different name.'];
+    if (S.search) msg = ['Nothing matches that search', 'Try a different name, or look it up in the Store.', true];
     else if (S.lib.scanning && !S.lib.items.length) msg = ['Scanning your launchers', 'Your games and apps will show up here in a moment.'];
     else if (S.view.type === 'favorites') msg = ['No favorites yet', 'Right click a card, press Y on a controller, or drag a card onto Favorites.'];
     else if (S.view.type === 'recent') msg = ['Nothing played yet', 'Games you launch from here will show up in this list.'];
     else if (S.view.type === 'hidden') msg = ['Nothing hidden', 'Hidden items stay out of every other view.'];
     else if (S.view.type === 'category') msg = ['This category is empty', 'Drag cards onto it in the sidebar, or use Move to category.'];
     else msg = ['Your library is empty', 'Press rescan or add something by hand.'];
-    empty.replaceChildren(h('h3', {}, msg[0]), h('div', {}, msg[1]));
+    empty.replaceChildren(h('h3', {}, msg[0]), h('div', {}, msg[1]), msg[2] && typeof STORE !== 'undefined' ? h('button', { class: 'btn', style: { marginTop: '12px' }, onclick: () => { STORE.q = S.search; STORE.seq++; const q = S.search; S.search = ''; const si = $('#search'); if (si) si.value = ''; setView({ type: 'store' }); void q; } }, icon('cart'), `Search the Store for ${S.search}`) : null);
   }
 }
 
@@ -2080,16 +2080,22 @@ function setUpdateState(u) {
 }
 
 // ---------- toasts ----------
-function showToast(text, kind = 'info') {
-  // The same message twice in a row just restarts the first one's timer.
-  const last = $('#toasts').lastElementChild;
-  if (last && !last.classList.contains('out') && last.dataset.text === text) { clearTimeout(last._t); last.classList.remove('bump'); void last.offsetWidth; last.classList.add('bump'); last._t = setTimeout(() => { last.classList.add('out'); setTimeout(() => last.remove(), 300); }, kind === 'error' ? 6000 : 3200); return; }
-  const t = h('div', { class: 'toast' + (kind === 'error' ? ' error' : '') }, h('span', { class: 'toast-ic' }, icon(kind === 'error' ? 'close' : 'check')), h('span', {}, text));
+// 0.35.0: click a toast to close it, hover to keep it, and an optional button (like Undo or Show).
+function showToast(text, kind = 'info', action) {
+  const life = kind === 'error' ? 6000 : action ? 6000 : 3200;
   const box = $('#toasts');
+  const arm = (t) => { clearTimeout(t._t); t._t = setTimeout(() => { if (t.matches(':hover')) return arm(t); t.classList.add('out'); setTimeout(() => t.remove(), 300); }, life); };
+  // The same message twice in a row just restarts the first one's timer.
+  const last = box.lastElementChild;
+  if (last && !last.classList.contains('out') && last.dataset.text === text) { last.classList.remove('bump'); void last.offsetWidth; last.classList.add('bump'); arm(last); return; }
+  const t = h('div', { class: 'toast' + (kind === 'error' ? ' error' : ''), role: kind === 'error' ? 'alert' : 'status', title: 'Click to close' },
+    h('span', { class: 'toast-ic' }, icon(kind === 'error' ? 'close' : 'check')), h('span', {}, text),
+    action && action.label ? h('button', { class: 'toast-act', onclick: (e) => { e.stopPropagation(); try { action.run(); } catch {} t.classList.add('out'); setTimeout(() => t.remove(), 300); } }, action.label) : null);
   t.dataset.text = text;
+  t.addEventListener('click', () => { clearTimeout(t._t); t.classList.add('out'); setTimeout(() => t.remove(), 300); });
   box.append(t);
   while (box.children.length > 4) box.firstChild.remove();
-  t._t = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, kind === 'error' ? 6000 : 3200);
+  arm(t);
 }
 window.showToast = showToast;
 
