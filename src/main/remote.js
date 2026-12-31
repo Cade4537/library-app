@@ -164,6 +164,8 @@ class RemoteServer {
     if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? await this.api.media(url.searchParams.get('k') || '') : { active: false });
     const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
     if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
+    // Your accent color from the app, so the phone matches it.
+    if (url.pathname === '/api/look' && req.method === 'GET') return this.send(res, 200, this.api.look ? this.api.look() : {});
     // Anime: your list, episodes, watching on the PC, and the reel on the PC screen.
     if (url.pathname === '/api/anime' && req.method === 'GET') return this.send(res, 200, this.api.anime ? await this.api.anime() : { configured: false, entries: [] });
     const an = url.pathname.match(/^\/api\/anime\/(next|prev|watch)\/(\d{1,9})$/);
@@ -230,6 +232,14 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,
 .gem{width:18px;height:16px;background:linear-gradient(160deg,#ff5a64,#a3101e);clip-path:polygon(18% 0,82% 0,100% 33%,50% 100%,0 33%)}
 .tabs{display:flex;gap:6px;margin-top:12px}.tabs button{white-space:nowrap;flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}
 .tabs button.on{background:var(--a);border-color:var(--a);color:#fff}
+.tabs{display:none}
+.tbtn{display:flex;align-items:center;gap:10px;width:100%;height:48px;margin-top:12px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--p);color:var(--t);font-weight:800;font-size:16px}
+.tbtn .ti{width:30px;height:30px;border-radius:9px;background:var(--a);display:grid;place-items:center;font-size:16px}.tbtn .tv{margin-left:auto;color:var(--m);font-size:13px;font-weight:600}
+.tmenu{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-start;justify-content:center;padding:70px 14px 14px}
+.tmenu[hidden]{display:none}.tgrid{width:100%;max-width:520px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--line);background:#141418;color:var(--t);text-align:left;min-height:92px}
+.tgrid button .ti{width:36px;height:36px;border-radius:11px;background:var(--p2);display:grid;place-items:center;font-size:19px}.tgrid button.on{border-color:var(--a)}.tgrid button.on .ti{background:var(--a)}
+.tgrid button b{font-size:15px}.tgrid button span{color:var(--m);font-size:12px;line-height:1.3}
 .bar{display:flex;gap:8px;margin-top:10px}input{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--t);padding:0 12px;font-size:15px}
 .seg{display:flex;gap:6px;margin-top:10px;overflow-x:auto}.seg button{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:600}
 .seg button.on{background:#fff;color:#000}
@@ -295,6 +305,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .abxy .a{left:32%;bottom:0;background:#1f6f3a;border-color:#2e9c55}.abxy .b{right:0;top:32%;background:#7a1f26;border-color:#b02a35}.abxy .x{left:0;top:32%;background:#1f4b85;border-color:#2c6bc0}.abxy .y{left:32%;top:0;background:#7a6214;border-color:#b08d1c}
 .mid{position:relative;width:110px;height:60px;flex:none}.mid button{width:48px;height:34px;border-radius:999px;font-size:12px;top:13px}.mid .v{left:0}.mid .m{right:0}
 .gpad button.on{filter:brightness(1.6);transform:scale(.95)}
+.gpad-top button.on{background:var(--a);border-color:var(--a);color:#fff}
+.gswipe{flex:1;margin:10px 12px;border-radius:18px;border:1px dashed #33333a;background:radial-gradient(120% 90% at 50% 30%,#18181d,#0f0f12);display:grid;place-items:center;position:relative;touch-action:none;color:#4a4a52;font-size:13px;text-align:center;padding:16px}
+.gswipe i{position:absolute;font-style:normal;font-size:64px;color:var(--a);opacity:.9}
+.gbtns{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:0 12px 14px}.gbtns button{height:58px;border-radius:14px;border:1px solid #2a2a30;background:#1c1c21;color:#e6e6ea;font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
+.gbtns button small{font-size:9.5px;font-weight:600;color:var(--m);margin-top:2px}
 .gpad-hint{text-align:center;color:var(--m);font-size:12px;padding:0 14px 12px}
 @media (orientation:portrait){.gpad-body{flex-direction:column;justify-content:center;gap:28px}.ctl-row{display:flex;width:100%;justify-content:space-between;align-items:center}}
 .rd{display:flex;gap:12px;padding:10px;border-radius:14px;background:var(--p);border:1px solid var(--line);margin-bottom:8px}.rd img,.rd .ph{width:58px;height:82px;border-radius:8px;object-fit:cover;background:var(--p2);flex:none}
@@ -315,6 +330,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .strip{position:absolute;right:0;top:0;bottom:0;width:38px;border-left:1px dashed var(--line);border-radius:0 18px 18px 0;display:flex;align-items:center;justify-content:center;color:#3a3a42;font-size:11px;writing-mode:vertical-rl}
 </style></head><body>
 <header><div class="brand"><span class="gem"></span>Crimson Vault<button id="rf" class="rf" aria-label="Refresh">↻</button></div><div id="off" class="off" hidden>Lost the connection to your PC. Trying again…</div>
+<button class="tbtn" id="tbtn" aria-haspopup="true"><span class="ti" id="tbi">▦</span><span id="tbl">Library</span><span class="tv">All pages ▾</span></button>
+<div class="tmenu" id="tmenu" hidden><div class="tgrid" id="tgrid"></div></div>
 <div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="ani" id="aniTab" hidden>Anime</button><button data-tab="arc">Arcade</button><button data-tab="read" id="readTab" hidden>Reading</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
 <div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off" enterkeyhint="search"><button id="qx" class="qx" aria-label="Clear" hidden>×</button></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
@@ -350,7 +367,7 @@ async function loadAnime(){try{anime=await api('/api/anime')}catch(e){anime=null
 const ANI_SEGS=[['CURRENT','Watching'],['PLANNING','Plan to watch'],['PAUSED','Paused'],['COMPLETED','Completed']];
 function aniCard(e,big){const left=e.episodes?Math.max(0,e.episodes-e.progress):0;
  const nx=e.next?' · ep '+e.next.episode+' '+(e.next.at-Date.now()<86400000?'today':'in '+Math.ceil((e.next.at-Date.now())/86400000)+' d'):'';
- return '<div class="'+(big?'an-pick':'rd')+'">'+(e.cover?'<img src="'+esc(e.cover)+'" alt="">':'<div class="ph"></div>')+'<div class="ri"><b>'+esc(e.title)+'</b><span class="rs">'+(e.progress?'Ep '+e.progress:'Not started')+(e.episodes?' of '+e.episodes:'')+(left&&e.progress?' · '+left+' left':'')+esc(nx)+'</span>'+(big&&e.genres.length?'<span class="rs">'+esc(e.genres.join(', '))+'</span>':'')+
+ return '<div class="'+(big?'an-pick':'rd')+'">'+(e.cover?'<img src="'+esc(e.cover)+'" alt="" loading="lazy">':'<div class="ph"></div>')+'<div class="ri"><b>'+esc(e.title)+'</b><span class="rs">'+(e.progress?'Ep '+e.progress:'Not started')+(e.episodes?' of '+e.episodes:'')+(left&&e.progress?' · '+left+' left':'')+esc(nx)+'</span>'+(big&&e.genres.length?'<span class="rs">'+esc(e.genres.join(', '))+'</span>':'')+
  '<div class="rb"><button class="go" data-aw="'+e.id+'">Watch on PC</button><a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">On phone</a>'+(anime.canEdit?'<button data-as="prev" data-id="'+e.id+'">−1</button><button data-as="next" data-id="'+e.id+'">+1</button>':'')+(big?'<button data-reroll="1">Again</button>':'')+'</div></div></div>'}
 function renderAnimeTab(){
  const a=anime;
@@ -390,23 +407,42 @@ let padMask=0,padBeat=0,padSending=false,padQ=[];
 // Every change is sent in order, so even a quick tap (down then up) reaches the PC.
 function padSend(){if(padQ[padQ.length-1]!==padMask||!padSending)padQ.push(padMask);padNext()}
 function padNext(){if(padSending||!padQ.length)return;padSending=true;const m=padQ.shift();fetch('/api/pad?m='+m,{method:'POST'}).catch(()=>{}).finally(()=>{padSending=false;padNext()})}
+// 0.39.0: two ways to play. Swipe (the default): swipe in a direction to move, keep your finger
+// down to keep moving (and turn by sliding the other way), tap to press A; buttons below for the rest.
+// Buttons: the D pad and A, B, X, Y as before. Every press goes straight to the game on the PC.
 function openController(name){
- const el=document.createElement('div');el.className='gpad';
- el.innerHTML='<div class="gpad-top"><b>'+esc(name)+'</b><button data-q="1">Quit game</button><button data-x="1">Done</button></div>'+
-  '<div class="gpad-body"><div class="dpad"><button class="u" data-b="up">▲</button><button class="l" data-b="left">◀</button><button class="r" data-b="right">▶</button><button class="d" data-b="down">▼</button></div>'+
-  '<div class="mid"><button class="v" data-b="view">Back</button><button class="m" data-b="menu">Menu</button></div>'+
-  '<div class="abxy"><button class="y" data-b="y">Y</button><button class="x" data-b="x">X</button><button class="b" data-b="b">B</button><button class="a" data-b="a">A</button></div></div>'+
-  '<div class="gpad-hint">A to start and jump, B to go back, Menu to pause. Turn your phone sideways for room.</div>';
+ const mode=localStorage.getItem('cvPadMode')||'swipe';
+ const el=document.createElement('div');el.className='gpad'+(mode==='swipe'?' swipe':'');
+ el.innerHTML='<div class="gpad-top"><b>'+esc(name)+'</b><button data-mode="1">'+(mode==='swipe'?'Buttons':'Swipe')+'</button><button data-q="1">Quit</button><button data-x="1">Done</button></div>'+
+  (mode==='swipe'
+   ?'<div class="gswipe" id="gswipe"><span>Swipe to move. Hold to keep going. Tap for A, which also rotates in Blocks.</span><i id="gdir"></i></div>'+
+    '<div class="gbtns"><button data-b="b">B</button><button data-b="x">X</button><button data-b="y">Y</button><button data-b="view">Back</button><button data-b="menu">Menu</button></div>'
+   :'<div class="gpad-body"><div class="dpad"><button class="u" data-b="up">▲</button><button class="l" data-b="left">◀</button><button class="r" data-b="right">▶</button><button class="d" data-b="down">▼</button></div>'+
+    '<div class="mid"><button class="v" data-b="view">Back</button><button class="m" data-b="menu">Menu</button></div>'+
+    '<div class="abxy"><button class="y" data-b="y">Y</button><button class="x" data-b="x">X</button><button class="b" data-b="b">B</button><button class="a" data-b="a">A</button></div></div>'+
+    '<div class="gpad-hint">A to start and jump, B to go back, Menu to pause. Turn your phone sideways for room.</div>');
  document.body.appendChild(el);
  const held=new Map();
  const recompute=()=>{let m=0;held.forEach((b)=>{m|=1<<BITS[b]});if(m!==padMask){const pressed=m&~padMask;padMask=m;padSend();if(pressed&&navigator.vibrate)navigator.vibrate(12)}el.querySelectorAll('[data-b]').forEach((x)=>x.classList.toggle('on',!!(padMask&(1<<BITS[x.dataset.b]))))};
- // Each finger is tracked, and sliding a finger onto another button moves the press there (like a real pad).
- const at=(e)=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.dataset&&t.dataset.b?t.dataset.b:null};
- el.addEventListener('pointerdown',(e)=>{const b=at(e);if(!b)return;e.preventDefault();held.set(e.pointerId,b);recompute()});
- el.addEventListener('pointermove',(e)=>{if(!held.has(e.pointerId))return;const b=at(e);if(b&&b!==held.get(e.pointerId)){held.set(e.pointerId,b);recompute()}});
- const up=(e)=>{if(held.delete(e.pointerId))recompute()};
+ // Buttons: each finger is tracked, and sliding a finger onto another button moves the press there.
+ const at=(e)=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest&&t.closest('[data-b]')?t.closest('[data-b]').dataset.b:null};
+ el.addEventListener('pointerdown',(e)=>{if(e.target.closest('#gswipe'))return;const b=at(e);if(!b)return;e.preventDefault();held.set(e.pointerId,b);recompute()});
+ el.addEventListener('pointermove',(e)=>{if(!held.has(e.pointerId)||held.get(e.pointerId).startsWith('sw:'))return;const b=at(e);if(b&&b!==held.get(e.pointerId)){held.set(e.pointerId,b);recompute()}});
+ const up=(e)=>{const v=held.get(e.pointerId);if(v&&v.startsWith('sw:'))return;if(held.delete(e.pointerId))recompute()};
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  el.addEventListener('contextmenu',(e)=>e.preventDefault());
+ // Swipe zone.
+ const zone=el.querySelector('#gswipe');
+ if(zone){let sx=0,sy=0,t0=0,dir=null,pid=null;const arrow={up:'▲',down:'▼',left:'◀',right:'▶'};
+  const setDir=(d)=>{dir=d;if(d)held.set('sw',d);else held.delete('sw');recompute();el.querySelector('#gdir').textContent=d?arrow[d]:''};
+  zone.addEventListener('pointerdown',(e)=>{e.preventDefault();zone.setPointerCapture(e.pointerId);pid=e.pointerId;sx=e.clientX;sy=e.clientY;t0=Date.now();setDir(null)});
+  zone.addEventListener('pointermove',(e)=>{if(e.pointerId!==pid)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)<26)return;
+   const d=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+   // Turning: a new direction releases the old one, and the start point moves so you can keep steering.
+   if(d!==dir){if(dir){held.delete('sw');recompute()}setDir(d)}sx=e.clientX;sy=e.clientY});
+  const end=(e)=>{if(e.pointerId!==pid)return;pid=null;if(!dir&&Date.now()-t0<300){held.set('tap','a');recompute();setTimeout(()=>{held.delete('tap');recompute()},70)}setDir(null)};
+  zone.addEventListener('pointerup',end);zone.addEventListener('pointercancel',end);}
+ el.querySelector('[data-mode]').onclick=()=>{localStorage.setItem('cvPadMode',mode==='swipe'?'pad':'swipe');done();openController(name)};
  padBeat=setInterval(()=>{if(padMask)padSend()},400);
  const done=()=>{held.clear();recompute();clearInterval(padBeat);el.remove()};
  el.querySelector('[data-x]').onclick=done;
@@ -429,7 +465,7 @@ function renderReading(){
 }
 // ---------- Mouse and keyboard ----------
 let inputOn=false,speed=+(localStorage.getItem('cvSpeed')||1.6);
-async function loadInput(){try{inputOn=(await api('/api/input')).on}catch(e){inputOn=false}$('#padTab').hidden=!inputOn;if(!inputOn&&tab==='pad'){tab='lib';document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x.dataset.tab==='lib'))}}
+async function loadInput(){try{inputOn=(await api('/api/input')).on}catch(e){inputOn=false}$('#padTab').hidden=!inputOn;if(!inputOn&&tab==='pad'){tab='lib';document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x.dataset.tab==='lib'));if(typeof tabLabel==='function')tabLabel()}}
 const inPost=(kind,params)=>fetch('/api/input/'+kind+'?'+new URLSearchParams(params),{method:'POST'}).then((r)=>r.json()).then((r)=>{if(r&&r.ok===false&&r.error)toast(r.error)}).catch(()=>{});
 // Moves are added up and sent about 40 times a second, so a slow network never queues them.
 let acc={x:0,y:0},sending=false,scrollAcc=0;
@@ -531,9 +567,25 @@ async function renderStorage(){const d=await api('/api/drives');const inst=lib.f
  $('#main').innerHTML='<h3>Drives</h3>'+(d||[]).map((x)=>'<div class="drive"><b>'+esc(x.id)+'</b> '+esc(x.label||'')+'<div class="meter"><span style="width:'+Math.round((1-x.free/x.size)*100)+'%"></span></div>'+fmtB(x.free)+' free of '+fmtB(x.size)+'</div>').join('')+
  '<h3>Installed games by size</h3>'+(inst.length?inst.map((it)=>'<div class="row"><div class="thumb"><div class="art">'+art(it)+'</div></div><div class="tx"><div>'+esc(it.name)+'</div><div>'+fmtB(it.size)+' · '+esc(it.drive||'')+'</div></div><button data-id="'+esc(it.id)+'">Uninstall</button></div>').join(''):'<div class="empty">No sizes yet</div>');
  document.querySelectorAll('.row button').forEach((b)=>b.onclick=()=>act(lib.find((x)=>x.id===b.dataset.id),'uninstall'))}
-document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=async()=>{tab=b.dataset.tab;try{localStorage.setItem('cvTab',tab)}catch(e){}if(tab==='mus')await loadSound();document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b));render()});
+// 0.39.0: the tabs are a guide style menu: one button shows where you are and opens a grid of pages.
+const TAB_INFO={lib:['▦','Your games, play and install'],mus:['♪','What is playing, volume and Sonar'],ani:['✦','Your anime, episodes and rolls'],arc:['◆','Play the Arcade with your phone'],read:['❏','Your manga and reading'],pad:['✥','Trackpad and keyboard for the PC'],sto:['▤','Drives and free space']};
+function tabLabel(){setTimeout(()=>{document.title='Crimson Vault · '+($('#tbl').textContent||'Remote')},0);const b=document.querySelector('.tabs button[data-tab="'+tab+'"]');$('#tbl').textContent=b?b.textContent:'Library';$('#tbi').textContent=(TAB_INFO[tab]||['▦'])[0]}
+function openTabs(){const g=$('#tgrid');g.innerHTML=[...document.querySelectorAll('.tabs button')].filter((b)=>!b.hidden).map((b)=>{const i=(TAB_INFO[b.dataset.tab]||['•','']).slice();const k=b.dataset.tab;
+  if(k==='lib'){const r=lib.find((it)=>it.running);if(r)i[1]='Playing '+r.name}
+  if(k==='mus'&&mus&&mus.active&&mus.title)i[1]=(mus.playing?'Playing ':'Paused: ')+mus.title;
+  if(k==='ani'&&anime&&anime.entries){const n=anime.entries.filter((e)=>e.next&&e.next.at-Date.now()<86400000).length;if(n)i[1]=n+(n===1?' episode airs':' episodes air')+' today'}
+  return'<button data-go="'+b.dataset.tab+'" class="'+(b.dataset.tab===tab?'on':'')+'"><span class="ti">'+i[0]+'</span><b>'+esc(b.textContent)+'</b><span>'+esc(i[1])+'</span></button>'}).join('');
+ g.querySelectorAll('[data-go]').forEach((x)=>x.onclick=()=>{$('#tmenu').hidden=true;const t=document.querySelector('.tabs button[data-tab="'+x.dataset.go+'"]');if(t)t.click()});$('#tmenu').hidden=false;buzz()}
+$('#tbtn').onclick=openTabs;
+fetch('/api/look').then((r)=>r.json()).then((l)=>{if(l&&/^#[0-9a-f]{6}$/i.test(l.accent||'')){document.documentElement.style.setProperty('--a',l.accent);document.documentElement.style.setProperty('--a2',l.accent)}}).catch(()=>{});$('#tmenu').onclick=(e)=>{if(e.target.id==='tmenu')$('#tmenu').hidden=true};
+// Swipe left or right on the page to go to the next or previous page.
+(()=>{let sx=0,sy=0,st=0;document.addEventListener('touchstart',(e)=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+ document.addEventListener('touchend',(e)=>{const t=e.changedTouches[0];const dx=t.clientX-sx,dy=t.clientY-sy;if(Date.now()-st>500||Math.abs(dx)<80||Math.abs(dy)>50)return;if(document.querySelector('.gpad')||tab==='pad'||!$('#tmenu').hidden||(e.target.closest&&e.target.closest('input,.pad,.grid,.an-seg,.ag')))return;
+ const vis=[...document.querySelectorAll('.tabs button')].filter((b)=>!b.hidden);const i=vis.findIndex((b)=>b.dataset.tab===tab);const n=vis[i+(dx<0?1:-1)];if(n){n.click();buzz()}},{passive:true})})();
+document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=async()=>{tab=b.dataset.tab;try{localStorage.setItem('cvTab',tab)}catch(e){}tabLabel();window.scrollTo({top:0});if(tab==='mus')await loadSound();document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b));render()});
 // The tab you used last opens again next time.
 try{const t=localStorage.getItem('cvTab');const b=t&&document.querySelector('.tabs button[data-tab="'+t+'"]');if(b&&t!=='pad'&&t!=='read'&&t!=='ani'){tab=t;document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b))}}catch(e){}
+tabLabel();
 $('#rf').onclick=async()=>{$('#rf').classList.add('spin');buzz();try{await load()}catch(e){}$('#rf').classList.remove('spin')};
 $('#qx').onclick=()=>{$('#q').value='';q='';$('#qx').hidden=true;render();$('#q').focus()};
 $('#q').addEventListener('keydown',(e)=>{if(e.key==='Enter')e.target.blur()});

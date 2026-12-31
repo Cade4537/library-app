@@ -36,7 +36,9 @@ function advBar(opts) {
   const count = (field) => { const m = new Map(); for (const e of opts.items) for (const g of e[field] || []) m.set(g, (m.get(g) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
   const genres = count('genres'), tags = count('tags');
   let openPanel = null;
-  const close = () => { ADV_OPEN = null; if (openPanel) { openPanel.remove(); openPanel = null; } document.removeEventListener('pointerdown', outside, true); };
+  const close = () => { ADV_OPEN = null; if (openPanel) { openPanel.remove(); openPanel = null; } document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', onEsc, true); };
+  // Escape closes an open panel before anything else sees it.
+  const onEsc = (e) => { if (e.key === 'Escape' && openPanel) { e.preventDefault(); e.stopPropagation(); close(); } };
   const outside = (e) => {
     if (!openPanel || !openPanel.isConnected) { document.removeEventListener('pointerdown', outside, true); return; }
     if (!openPanel.contains(e.target) && !e.target.closest('.adv-pill')) close();
@@ -54,6 +56,7 @@ function advBar(opts) {
     p.style.left = `${Math.max(0, Math.min(r.left - pr.left, pr.width - p.offsetWidth))}px`;
     openPanel = p;
     setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+    document.addEventListener('keydown', onEsc, true);
   };
   // Click once to include, twice to leave out, a third time to clear.
   const triChip = (t, n, c) => {

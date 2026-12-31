@@ -219,12 +219,13 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.38.0: anime and rolls on the phone
+## What's new in 0.39.0: phone menu and swipe controls
 
-- The phone remote has an **Anime** tab (once AniList is connected on the PC): Watching, Plan to watch, Paused and Completed, with episodes watched and left, and when the next one airs (shows airing today come first). Find a show or genre with the search box.
-- **Watch on PC** opens the show on your first watch site on the PC; **On phone** opens it on the phone. **+1** and **−1** move your episode count on AniList (the last episode marks it completed), and the Anime page on the PC updates.
-- **Roll an anime** picks from your Plan to watch list (or Watching, if that is empty) and shows it at the top, with **Again** for another. **Spin on the PC** starts the full spinning reel on your PC screen.
-- The Library tab has **Roll a game** (from your installed games, or from your search) and **Spin on the PC** for the games' reel.
+- **One menu for the phone's pages.** The tab row is gone. Tap the button at the top for a grid of every page, each with live details: the game you are playing, the song on, how many episodes air today. You can also swipe left and right to change pages.
+- **Swipe controls for the Arcade.** Swipe to move, keep your finger down to keep going, and slide another way to turn. Tap for A, which also rotates in Blocks. B, X, Y, Back and Menu sit below. **Buttons** switches back to the D pad, and the phone remembers which one you like. Every press goes straight to the game on your PC.
+- **Your colors on the phone.** The remote uses the accent color you picked in the app.
+- The phone's tab title shows the page you are on, and covers load as you scroll.
+- Escape closes an open filter panel on the Anime and Manga pages.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

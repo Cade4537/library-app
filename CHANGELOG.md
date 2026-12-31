@@ -2,6 +2,13 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.38.0: anime and rolls on the phone
+
+- The phone remote has an **Anime** tab (once AniList is connected on the PC): Watching, Plan to watch, Paused and Completed, with episodes watched and left, and when the next one airs (shows airing today come first). Find a show or genre with the search box.
+- **Watch on PC** opens the show on your first watch site on the PC; **On phone** opens it on the phone. **+1** and **−1** move your episode count on AniList (the last episode marks it completed), and the Anime page on the PC updates.
+- **Roll an anime** picks from your Plan to watch list (or Watching, if that is empty) and shows it at the top, with **Again** for another. **Spin on the PC** starts the full spinning reel on your PC screen.
+- The Library tab has **Roll a game** (from your installed games, or from your search) and **Spin on the PC** for the games' reel.
+
 ## What's new in 0.37.1: phone remote fixes
 
 - Fixed: on the phone remote, **Music & sound** filled the whole screen with only the play buttons, and the page stopped updating. The Arcade controller (0.34.0) shared a name with the music buttons; they are separate now.

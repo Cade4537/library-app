@@ -997,6 +997,12 @@ function remoteApi() {
       sendTo('toast', { text: `Opened ${e.title} from your phone` });
       return { ok: true };
     },
+    look() {
+      const A = { crimson: '#e11d2e', scarlet: '#ff3040', ruby: '#c8174f', blood: '#a3101e', ember: '#f0452a', rose: '#ff4d7a', emerald: '#16a34a', violet: '#8b5cf6', azure: '#2f7cf6', pink: '#e8479a', gold: '#e0a100' };
+      let k = 'crimson';
+      try { const v = dataGuard.mirrorGet()['lib.accent']; if (v) k = JSON.parse(v); } catch {}
+      return { accent: A[k] || A.crimson };
+    },
     // 0.38.0: your anime on the phone (the same list as the Anime page, with where to watch each show).
     async anime() {
       if (!anilist || !anilist.configured) return { configured: false, entries: [] };
