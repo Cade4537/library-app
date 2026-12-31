@@ -145,6 +145,7 @@ contextBridge.exposeInMainWorld('library', {
   onVoice: (cb) => ipcRenderer.on('voice:state', (_e, v) => cb(v)),
   onMangaChanged: (cb) => ipcRenderer.on('manga:changed', () => cb()),
   onPhonePad: (cb) => ipcRenderer.on('phone:pad', (_e, m) => cb(m)),
+  onAnimeChanged: (cb) => ipcRenderer.on('anime:changed', () => cb()),
   presenceHint: call('presence:hint'),
   musicStats: call('music:stats'),
   onOverlay: (cb) => ipcRenderer.on('overlay:open', (_e, v) => cb(v)),

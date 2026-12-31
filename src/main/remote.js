@@ -164,6 +164,15 @@ class RemoteServer {
     if (url.pathname === '/api/media' && req.method === 'GET') return this.send(res, 200, this.api.media ? await this.api.media(url.searchParams.get('k') || '') : { active: false });
     const mc = url.pathname.match(/^\/api\/media\/(toggle|next|prev)$/);
     if (mc && req.method === 'POST') { if (this.api.mediaCommand) this.api.mediaCommand(mc[1]); return this.send(res, 200, { ok: true }); }
+    // Anime: your list, episodes, watching on the PC, and the reel on the PC screen.
+    if (url.pathname === '/api/anime' && req.method === 'GET') return this.send(res, 200, this.api.anime ? await this.api.anime() : { configured: false, entries: [] });
+    const an = url.pathname.match(/^\/api\/anime\/(next|prev|watch)\/(\d{1,9})$/);
+    if (an && req.method === 'POST') {
+      if (an[1] === 'watch') return this.send(res, 200, this.api.animeWatch ? await this.api.animeWatch(an[2]) : { ok: false });
+      return this.send(res, 200, this.api.animeStep ? await this.api.animeStep(an[2], an[1] === 'next' ? 1 : -1) : { ok: false });
+    }
+    const sp = url.pathname.match(/^\/api\/spin\/(game|anime)$/);
+    if (sp && req.method === 'POST') return this.send(res, 200, this.api.spin ? this.api.spin(sp[1]) : { ok: false });
     // Arcade: open a game on the PC and use the phone as its controller.
     if (url.pathname === '/api/arcade' && req.method === 'GET') return this.send(res, 200, this.api.arcade ? await this.api.arcade() : { games: [] });
     const ao = url.pathname.match(/^\/api\/arcade\/open\/([a-z0-9]{1,20})$/);
@@ -268,6 +277,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .sysv{display:flex;gap:10px;align-items:center}.sysv .btn{flex:1;height:48px}
 .modes{display:flex;gap:6px;margin-bottom:10px}.modes button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--p);color:var(--m);font-weight:700}.modes button.on{background:#fff;color:#000}
 .note2{color:var(--m);font-size:12.5px;margin:6px 2px 10px}
+.roll{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.roll button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--p);color:var(--t);font-weight:700;font-size:14px}.roll .pri{background:var(--a);border-color:var(--a);color:#fff}
+.an-seg{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px}.an-seg button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--p);color:var(--t);font-weight:600;font-size:13px}.an-seg button.on{background:var(--t);color:#000}
+.an-pick{display:flex;gap:14px;padding:14px;border-radius:16px;background:linear-gradient(135deg,rgba(225,29,46,.25),var(--p));border:1px solid var(--a);margin-bottom:12px}.an-pick img{width:84px;height:120px;border-radius:10px;object-fit:cover}.an-pick b{font-size:17px}
+.an-pick .ri{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}.an-pick .rs{color:var(--m);font-size:12.5px}
+.an-pick .ph{width:84px;height:120px;border-radius:10px;background:var(--p2);flex:none}.an-pick .rb{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}.an-pick .rb button,.an-pick .rb a{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--t);font-weight:700;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}.an-pick .rb .go{background:var(--a);border-color:var(--a);color:#fff}
 .ag{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ag button{text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--p);color:var(--t);display:flex;flex-direction:column;gap:3px;min-height:86px}
 .ag b{font-size:14.5px}.ag span{color:var(--m);font-size:12px;line-height:1.3}.ag i{font-style:normal;color:var(--a);font-size:11.5px;margin-top:auto}
 .gpad{position:fixed;inset:0;z-index:50;background:#0b0b0d;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -301,7 +315,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .strip{position:absolute;right:0;top:0;bottom:0;width:38px;border-left:1px dashed var(--line);border-radius:0 18px 18px 0;display:flex;align-items:center;justify-content:center;color:#3a3a42;font-size:11px;writing-mode:vertical-rl}
 </style></head><body>
 <header><div class="brand"><span class="gem"></span>Crimson Vault<button id="rf" class="rf" aria-label="Refresh">↻</button></div><div id="off" class="off" hidden>Lost the connection to your PC. Trying again…</div>
-<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="arc">Arcade</button><button data-tab="read" id="readTab" hidden>Reading</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
+<div class="tabs"><button data-tab="lib" class="on">Library</button><button data-tab="mus">Music &amp; sound</button><button data-tab="ani" id="aniTab" hidden>Anime</button><button data-tab="arc">Arcade</button><button data-tab="read" id="readTab" hidden>Reading</button><button data-tab="pad" id="padTab" hidden>Mouse</button><button data-tab="sto">Storage</button></div>
 <div id="libBar"><div class="bar"><input id="q" placeholder="Search your games" autocomplete="off" enterkeyhint="search"><button id="qx" class="qx" aria-label="Clear" hidden>×</button></div>
 <div class="seg" id="seg"><button data-f="installed" class="on">Installed</button><button data-f="owned">Not installed</button><button data-f="recent">Recent</button><button data-f="fav">Favorites</button><button data-f="apps">Apps</button></div></div>
 </header>
@@ -330,6 +344,36 @@ function wireSound(){document.querySelectorAll('[data-vol]').forEach((r)=>{r.oni
  document.querySelectorAll('[data-mute]').forEach((b)=>b.onclick=async()=>{sndBusy=0;await sndPost('mute',{id:b.dataset.mute,m:b.dataset.m,mix:sndMix,mode:snd.sonar.mode});await loadSound();render()});
  document.querySelectorAll('[data-mix]').forEach((b)=>b.onclick=()=>{sndMix=b.dataset.mix;render()});
  document.querySelectorAll('[data-sys]').forEach((b)=>b.onclick=()=>sndPost('system',{k:b.dataset.sys}))}
+// ---------- Anime ----------
+let anime=null,aniSeg=localStorage.getItem('cvAniSeg')||'CURRENT',aniPick=null,aniQ='';
+async function loadAnime(){try{anime=await api('/api/anime')}catch(e){anime=null}$('#aniTab').hidden=!(anime&&anime.configured)}
+const ANI_SEGS=[['CURRENT','Watching'],['PLANNING','Plan to watch'],['PAUSED','Paused'],['COMPLETED','Completed']];
+function aniCard(e,big){const left=e.episodes?Math.max(0,e.episodes-e.progress):0;
+ const nx=e.next?' · ep '+e.next.episode+' '+(e.next.at-Date.now()<86400000?'today':'in '+Math.ceil((e.next.at-Date.now())/86400000)+' d'):'';
+ return '<div class="'+(big?'an-pick':'rd')+'">'+(e.cover?'<img src="'+esc(e.cover)+'" alt="">':'<div class="ph"></div>')+'<div class="ri"><b>'+esc(e.title)+'</b><span class="rs">'+(e.progress?'Ep '+e.progress:'Not started')+(e.episodes?' of '+e.episodes:'')+(left&&e.progress?' · '+left+' left':'')+esc(nx)+'</span>'+(big&&e.genres.length?'<span class="rs">'+esc(e.genres.join(', '))+'</span>':'')+
+ '<div class="rb"><button class="go" data-aw="'+e.id+'">Watch on PC</button><a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">On phone</a>'+(anime.canEdit?'<button data-as="prev" data-id="'+e.id+'">−1</button><button data-as="next" data-id="'+e.id+'">+1</button>':'')+(big?'<button data-reroll="1">Again</button>':'')+'</div></div></div>'}
+function renderAnimeTab(){
+ const a=anime;
+ if(!a||!a.configured){$('#main').innerHTML='<div class="note2">Connect AniList on the Anime page in Crimson Vault to see your anime here.</div>';return}
+ if(a.error){$('#main').innerHTML='<div class="note2">'+esc(a.error)+'</div>';return}
+ const st=(e)=>e.status==='REPEATING'?'CURRENT':e.status;
+ const w=aniQ.toLowerCase();
+ const list=a.entries.filter((e)=>st(e)===aniSeg&&(!w||e.title.toLowerCase().includes(w)||e.genres.some((g)=>g.toLowerCase().includes(w))));
+ if(aniSeg==='CURRENT')list.sort((x,y)=>((y.next&&y.next.at<Date.now()+86400000)?1:0)-((x.next&&x.next.at<Date.now()+86400000)?1:0));
+ $('#main').innerHTML='<div class="roll"><button class="pri" id="rollA">Roll an anime</button><button id="spinA">Spin on the PC</button></div>'+
+  (aniPick?aniCard(aniPick,true):'')+
+  '<div class="an-seg">'+ANI_SEGS.map(([k,n])=>'<button data-seg="'+k+'" class="'+(k===aniSeg?'on':'')+'">'+n+' '+a.entries.filter((e)=>st(e)===k).length+'</button>').join('')+'</div>'+
+  '<div class="bar" style="margin-bottom:10px"><input id="aq" placeholder="Find a show or genre" value="'+esc(aniQ)+'" autocomplete="off" enterkeyhint="search"></div>'+
+  (list.length?list.slice(0,80).map((e)=>aniCard(e,false)).join(''):'<div class="note2">Nothing here.</div>');
+ document.querySelectorAll('[data-seg]').forEach((b)=>b.onclick=()=>{aniSeg=b.dataset.seg;localStorage.setItem('cvAniSeg',aniSeg);renderAnimeTab()});
+ const aq=$('#aq');aq.oninput=()=>{aniQ=aq.value;const pos=aq.selectionStart;renderAnimeTab();const n=$('#aq');n.focus();n.setSelectionRange(pos,pos)};aq.onkeydown=(e)=>{if(e.key==='Enter')aq.blur()};
+ // Roll: from Plan to watch (or Watching, if that is empty), like the PC's Surprise me.
+ const roll=()=>{let pool=a.entries.filter((e)=>e.status==='PLANNING');if(!pool.length)pool=a.entries.filter((e)=>st(e)==='CURRENT');if(!pool.length){toast('Nothing to roll yet');return}let p;do{p=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&aniPick&&p.id===aniPick.id);aniPick=p;buzz(20);renderAnimeTab();window.scrollTo({top:0,behavior:'smooth'})};
+ $('#rollA').onclick=roll;const rr=document.querySelector('[data-reroll]');if(rr)rr.onclick=roll;
+ $('#spinA').onclick=async()=>{buzz();const x=await fetch('/api/spin/anime',{method:'POST'}).then((r)=>r.json()).catch(()=>({}));toast(x.ok?'Spinning on your PC':'Could not reach the PC')};
+ document.querySelectorAll('[data-aw]').forEach((b)=>b.onclick=async()=>{buzz();const x=await fetch('/api/anime/watch/'+b.dataset.aw,{method:'POST'}).then((r)=>r.json()).catch(()=>({}));toast(x.ok?'Opened on '+x.site+' on your PC':(x.error||'Could not open it'))});
+ document.querySelectorAll('[data-as]').forEach((b)=>b.onclick=async()=>{buzz();const x=await fetch('/api/anime/'+b.dataset.as+'/'+b.dataset.id,{method:'POST'}).then((r)=>r.json()).catch(()=>({}));if(!x.ok){toast(x.error||'Could not save');return}for(const e of anime.entries)if(String(e.id)===b.dataset.id){e.progress=x.progress;if(x.status)e.status=x.status}if(aniPick&&String(aniPick.id)===b.dataset.id)aniPick.progress=x.progress;renderAnimeTab()});
+}
 // ---------- Arcade: the phone as the controller ----------
 let arcade=null;
 async function loadArcade(){try{arcade=await api('/api/arcade')}catch(e){arcade=null}}
@@ -450,7 +494,7 @@ let slideAt=0;const sliding=()=>Date.now()-slideAt<1200;
  const end=()=>{if(!cur)return;cur.dispatchEvent(new Event('change',{bubbles:true}));cur=null;slideAt=Date.now()};
  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);})();
 const art=(it)=>it.cover?'<img loading="lazy" src="/cover/'+encodeURIComponent(it.id)+'">':'<div class="ini">'+esc((it.name.match(/[A-Za-z0-9]/)||['?'])[0])+'</div>';
-async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();await loadArcade();if(tab!=='pad'&&!document.querySelector('.gpad')&&!sliding())render()}
+async function load(){lib=await api('/api/library');status=await api('/api/status');await loadMusic();await loadInput();await loadReading();await loadArcade();await loadAnime();if(tab!=='pad'&&!document.querySelector('.gpad')&&!sliding()&&!(document.activeElement&&document.activeElement.id==='aq'))render()}
 function list(){let l=lib.filter((it)=>!it.hidden);
  if(filter==='installed')l=l.filter((it)=>it.installed&&it.kind==='game');
  else if(filter==='owned')l=l.filter((it)=>!it.installed&&it.owned&&it.kind==='game');
@@ -465,9 +509,13 @@ function render(){$('#libBar').style.display=tab==='lib'?'':'none';
  if(tab==='pad')return renderPad();
  if(tab==='read')return renderReading();
  if(tab==='arc')return renderArcadeTab();
+ if(tab==='ani')return renderAnimeTab();
  const l=list();const run=lib.find((it)=>it.running);
- $('#main').innerHTML=miniHtml()+(run?'<div class="now"><b>Playing now</b> '+esc(run.name)+'</div>':'')+(l.length?'<div class="grid">'+l.map((it)=>'<button class="card'+(!it.installed&&it.owned?' ni':'')+'" data-id="'+esc(it.id)+'"><div class="art">'+art(it)+(it.running?'<span class="tag run">Playing</span>':!it.installed&&it.owned?'<span class="tag">Not installed</span>':'')+'</div><div class="name">'+esc(it.name)+'</div></button>').join('')+'</div>':'<div class="empty">Nothing here</div>');
- document.querySelectorAll('.card').forEach((c)=>c.onclick=()=>openSheet(c.dataset.id));wire()}
+ $('#main').innerHTML=miniHtml()+'<div class="roll"><button class="pri" id="rollG">Roll a game</button><button id="spinG">Spin on the PC</button></div>'+(run?'<div class="now"><b>Playing now</b> '+esc(run.name)+'</div>':'')+(l.length?'<div class="grid">'+l.map((it)=>'<button class="card'+(!it.installed&&it.owned?' ni':'')+'" data-id="'+esc(it.id)+'"><div class="art">'+art(it)+(it.running?'<span class="tag run">Playing</span>':!it.installed&&it.owned?'<span class="tag">Not installed</span>':'')+'</div><div class="name">'+esc(it.name)+'</div></button>').join('')+'</div>':'<div class="empty">Nothing here</div>');
+ document.querySelectorAll('.card').forEach((c)=>c.onclick=()=>openSheet(c.dataset.id));wire();
+ // Roll a game: picks from your installed games (or what your search shows) and opens it here.
+ $('#rollG').onclick=()=>{const pool=(q?list():lib.filter((it)=>it.kind==='game'&&it.installed));if(!pool.length){toast('No installed games to roll');return}buzz(20);openSheet(pool[Math.floor(Math.random()*pool.length)].id)};
+ $('#spinG').onclick=async()=>{buzz();const x=await fetch('/api/spin/game',{method:'POST'}).then((r)=>r.json()).catch(()=>({}));toast(x.ok?'Spinning on your PC':'Could not reach the PC')};}
 function openSheet(id){const it=lib.find((x)=>x.id===id);if(!it)return;
  const ni=!it.installed&&it.owned;
  $('#sheetIn').innerHTML='<div class="sh-top"><div class="sh-art"><div class="art">'+art(it)+'</div></div><div><div class="sh-name">'+esc(it.name)+'</div><div class="sh-sub">'+esc([it.sourceName,hrs(it.minutes),it.size?fmtB(it.size):''].filter(Boolean).join(' · '))+'</div></div></div><div class="btns">'+
@@ -485,7 +533,7 @@ async function renderStorage(){const d=await api('/api/drives');const inst=lib.f
  document.querySelectorAll('.row button').forEach((b)=>b.onclick=()=>act(lib.find((x)=>x.id===b.dataset.id),'uninstall'))}
 document.querySelectorAll('.tabs button').forEach((b)=>b.onclick=async()=>{tab=b.dataset.tab;try{localStorage.setItem('cvTab',tab)}catch(e){}if(tab==='mus')await loadSound();document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b));render()});
 // The tab you used last opens again next time.
-try{const t=localStorage.getItem('cvTab');const b=t&&document.querySelector('.tabs button[data-tab="'+t+'"]');if(b&&t!=='pad'&&t!=='read'){tab=t;document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b))}}catch(e){}
+try{const t=localStorage.getItem('cvTab');const b=t&&document.querySelector('.tabs button[data-tab="'+t+'"]');if(b&&t!=='pad'&&t!=='read'&&t!=='ani'){tab=t;document.querySelectorAll('.tabs button').forEach((x)=>x.classList.toggle('on',x===b))}}catch(e){}
 $('#rf').onclick=async()=>{$('#rf').classList.add('spin');buzz();try{await load()}catch(e){}$('#rf').classList.remove('spin')};
 $('#qx').onclick=()=>{$('#q').value='';q='';$('#qx').hidden=true;render();$('#q').focus()};
 $('#q').addEventListener('keydown',(e)=>{if(e.key==='Enter')e.target.blur()});

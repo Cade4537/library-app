@@ -219,10 +219,12 @@ Crimson Vault keeps its memory use flat over long sessions: its PowerShell helpe
 
 Crimson Vault is a free hobby project. No account, no analytics, no ads, nothing collected. Everything it reads, stores and sends is listed in [PRIVACY.md](PRIVACY.md), the short terms are in [TERMS.md](TERMS.md), and the code is [MIT licensed](LICENSE). It comes as is, with no warranty: if you like it, great, and if you find a problem, open an issue.
 
-## What's new in 0.37.1: phone remote fixes
+## What's new in 0.38.0: anime and rolls on the phone
 
-- Fixed: on the phone remote, **Music & sound** filled the whole screen with only the play buttons, and the page stopped updating. The Arcade controller (0.34.0) shared a name with the music buttons; they are separate now.
-- **Sliders** (volumes, chat mix, trackpad speed): touch anywhere on the bar and drag, instead of having to catch the small knob. The bar is easier to hit, and the page waits until you let go before it refreshes, so a slider never jumps out from under your finger.
+- The phone remote has an **Anime** tab (once AniList is connected on the PC): Watching, Plan to watch, Paused and Completed, with episodes watched and left, and when the next one airs (shows airing today come first). Find a show or genre with the search box.
+- **Watch on PC** opens the show on your first watch site on the PC; **On phone** opens it on the phone. **+1** and **−1** move your episode count on AniList (the last episode marks it completed), and the Anime page on the PC updates.
+- **Roll an anime** picks from your Plan to watch list (or Watching, if that is empty) and shows it at the top, with **Again** for another. **Spin on the PC** starts the full spinning reel on your PC screen.
+- The Library tab has **Roll a game** (from your installed games, or from your search) and **Spin on the PC** for the games' reel.
 
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 

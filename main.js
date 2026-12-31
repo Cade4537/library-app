@@ -997,6 +997,46 @@ function remoteApi() {
       sendTo('toast', { text: `Opened ${e.title} from your phone` });
       return { ok: true };
     },
+    // 0.38.0: your anime on the phone (the same list as the Anime page, with where to watch each show).
+    async anime() {
+      if (!anilist || !anilist.configured) return { configured: false, entries: [] };
+      let l;
+      try { l = await anilist.list(false); } catch (e) { return { configured: true, error: e.message, entries: [] }; }
+      let links = {};
+      try {
+        if (win && !win.isDestroyed()) links = await win.webContents.executeJavaScript(`(() => { const out = {}; const list = (S.anime && S.anime.entries) || []; if (typeof watchTargets !== 'function') return out; for (const e of list) { const t = watchTargets(e)[0]; if (t) out[e.mediaId] = { url: t.url, site: t.site, exact: !!t.exact }; } return out; })()`);
+      } catch {}
+      const pick = (e) => ({ id: e.mediaId, title: e.title, cover: e.cover, status: e.status, progress: e.progress || 0, episodes: e.episodes || 0, format: e.format || '', genres: (e.genres || []).slice(0, 3), next: e.next || null, avg: e.avg || 0, duration: e.duration || 24, link: (links[e.mediaId] && links[e.mediaId].url) || e.url, site: (links[e.mediaId] && links[e.mediaId].site) || 'AniList' });
+      return { configured: true, canEdit: !!anilist.token, entries: (l.entries || []).filter((e) => ['CURRENT', 'REPEATING', 'PLANNING', 'PAUSED', 'COMPLETED'].includes(e.status)).slice(0, 300).map(pick) };
+    },
+    async animeStep(id, d) {
+      try {
+        const l = await anilist.list(false);
+        const e = (l.entries || []).find((x) => x.mediaId === Number(id));
+        if (!e) return { ok: false, error: 'Not on your list' };
+        const progress = Math.max(0, (e.progress || 0) + (Number(d) < 0 ? -1 : 1));
+        const done = e.episodes && progress >= e.episodes;
+        const r = await anilist.save(e.mediaId, { progress, status: done ? 'COMPLETED' : e.status === 'PLANNING' ? 'CURRENT' : undefined });
+        sendTo('anime:changed', {});
+        return { ok: true, progress: r.progress, status: r.status };
+      } catch (err) { return { ok: false, error: err.message }; }
+    },
+    // Open a show to watch on the PC (its first watch site), or the big spinning reel on the PC screen.
+    async animeWatch(id) {
+      const l = await this.anime();
+      const e = l.entries.find((x) => x.id === Number(id));
+      if (!e || !/^https:\/\//.test(e.link)) return { ok: false, error: 'No watch site for this one yet. Add one on the Anime page.' };
+      shell.openExternal(e.link);
+      return { ok: true, site: e.site };
+    },
+    spin(kind) {
+      if (!win || win.isDestroyed()) return { ok: false };
+      showWindow(); win.focus();
+      win.webContents.executeJavaScript(kind === 'anime'
+        ? `(() => { setView({ type: 'anime' }); setTimeout(() => { if (typeof animeSpin === 'function') animeSpin(); }, 450); })()`
+        : `(() => { if (typeof surprise === 'function') surprise(); })()`).catch(() => {});
+      return { ok: true };
+    },
     // 0.34.0: the Arcade from your phone. The game plays on the PC; the phone is the controller.
     async arcade() {
       if (!win || win.isDestroyed()) return { games: [] };

@@ -483,6 +483,7 @@ function importBackup() {
 
 // ---------- what's new ----------
 const WHATS_NEW = {
+  '0.38.0': ['Phone remote: an Anime tab with your AniList list (watching, plan to watch, paused, completed), next episodes, search, +1 and -1 episodes, and Watch on PC or on the phone', 'Roll an anime and Roll a game on the phone, or Spin on the PC for the big reel on your screen'],
   '0.37.1': ['Phone remote: fixed Music & sound taking over the whole screen and freezing the page (since 0.34.0)', 'Phone remote sliders: touch anywhere on the bar and drag; the page no longer redraws under your finger'],
   '0.37.0': ['Two monitors (Settings, Two monitors): Crimson Vault arranges your screens. Discord and other apps you pick open on the monitor and part of it you choose, the Vault stays where you want it, and a second Vault screen fills the rest with your Discord call, friends, alerts and what is playing', 'A picture of your monitors shows what goes where; Arrange now puts everything in place'],
   '0.36.0': ['Anime and Manga: one clean search bar with Genres, Tags, Format or Type, Year and Sort buttons. Include a genre or tag with one click, leave it out with two; what is on shows as chips you can remove', 'Anime: the genre and tag rows and the stats strip are gone, and Surprise me is a button', 'Manga: Go to site and Add series are buttons, so the page starts with your list', 'Statistics is split into Overview, Games, Anime and Music tabs'],

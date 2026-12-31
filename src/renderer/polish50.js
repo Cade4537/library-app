@@ -21,6 +21,9 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('blur', idle);
   window.addEventListener('focus', idle);
 
+  // ----- Episodes moved from the phone remote: refresh the Anime page -----
+  if (api.onAnimeChanged) api.onAnimeChanged(() => { if (typeof loadAnime === 'function') loadAnime(true); });
+
   // ----- Back online: sync with your other PCs right away -----
   window.addEventListener('online', () => { if (api.syncOnline) api.syncOnline(); });
 

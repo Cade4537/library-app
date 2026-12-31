@@ -2,6 +2,11 @@
 
 Older release notes, newest first. The latest release's notes stay in the README.
 
+## What's new in 0.37.1: phone remote fixes
+
+- Fixed: on the phone remote, **Music & sound** filled the whole screen with only the play buttons, and the page stopped updating. The Arcade controller (0.34.0) shared a name with the music buttons; they are separate now.
+- **Sliders** (volumes, chat mix, trackpad speed): touch anywhere on the bar and drag, instead of having to catch the small knob. The bar is easier to hit, and the page waits until you let go before it refreshes, so a slider never jumps out from under your finger.
+
 ## What's new in 0.37.0: Two monitors
 
 Settings, **Two monitors**, then **Arrange my monitors**. Crimson Vault arranges your screens:
